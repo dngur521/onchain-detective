@@ -127,14 +127,25 @@
   .tag.br{border-color:var(--purple);color:var(--purple)}
   .chain{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;margin-right:4px;font-family:var(--sans);vertical-align:1px}
   .chain.BTC{background:#f7931a;color:#fff}.chain.TRON{background:#e5383b;color:#fff}.chain.ETH{background:#627eea;color:#fff}
-  .goals{padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
-  .goals .gh{font-weight:700;margin-bottom:4px}
+  .goals{padding:14px 16px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .goals .gh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;margin-bottom:8px}
+  .goals .gh small{font-weight:600;font-size:12.5px;color:var(--muted)}
+  .goals .now{background:rgba(242,184,75,.14);border:1.5px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .goals .now .k{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--accent)}
+  .goals .now .t{font-size:17px;font-weight:800;line-height:1.35;margin-top:2px}
+  .goals .now.flash{animation:goalflash .9s ease 2}
+  @keyframes goalflash{50%{background:rgba(242,184,75,.4);transform:scale(1.02)}}
+  [data-theme="light"] .goals .now .k{color:#9a6700}
   .goals ol{list-style:none;margin:0;padding:0}
-  .goals li{padding:2px 0;color:var(--muted)}
-  .goals li.done{color:var(--green);text-decoration:line-through;text-decoration-color:rgba(63,185,80,.5)}
-  .goals li.cur{color:var(--text);font-weight:700}
-  .goals .gsub{margin-top:6px;color:var(--muted);font-size:12px}
-  .goals .gsub span{opacity:.75}
+  .goals li{padding:3px 0;color:var(--muted);font-size:13.5px;display:flex;gap:8px}
+  .goals li i{font-style:normal;width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+  .goals li.done{color:var(--green)}
+  .goals li.done i{background:var(--green);border-color:var(--green);color:#fff}
+  .goals li.cur{color:var(--text);font-weight:800}
+  .goals li.cur i{border-color:var(--accent);color:var(--accent)}
+  .goals .gsub{margin-top:8px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .goals .gsub .bar{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+  .goals .gsub .bar b{display:block;height:100%;background:var(--red);transition:width .4s}
   .goalbox{background:var(--bg);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
   .goalbox ol{margin:6px 0 0;padding-left:20px}
   .howto{color:var(--muted);font-size:13px}
@@ -164,6 +175,13 @@
   .say .who{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:2px}
   .say.hint .who{color:var(--accent2)}
   .say .txt{font-size:14px;line-height:1.6}
+  .say{flex-wrap:wrap}
+  .say .sb{flex:1;min-width:0}
+  .say .nav{width:100%;display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:2px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+  .say .nav button{padding:0 9px;height:24px;font-size:15px;line-height:1}
+  .sayopen{position:absolute;left:14px;bottom:14px;z-index:6;padding:8px 14px;border-radius:99px;background:var(--glass);box-shadow:0 6px 20px rgba(0,0,0,.3);display:none}
+  .sayopen.show{display:block}
+  .sayopen b{color:var(--accent);margin-left:2px}
   .say .x{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;border:none;background:transparent;color:var(--muted);font-size:13px}
   .say .x:hover{color:var(--text)}
   /* ---------- case screen ---------- */
@@ -248,7 +266,9 @@
     .say{left:8px;right:8px;bottom:56px;width:auto;min-width:0}
     .zoombar{right:8px;bottom:8px}
     .zoombar button{padding:5px 8px}
-    .goals{padding:8px 12px;font-size:12px}
+    .goals{padding:8px 12px}
+    .goals ol{display:none}
+    .goals .now .t{font-size:15px}
     .main{grid-template-columns:1fr;grid-template-rows:minmax(52vh,1fr) auto}
     .side{border-left:none;border-top:1px solid var(--line);max-height:45vh}
     .log{display:none}
@@ -294,7 +314,9 @@
   <div class="main">
     <div class="board" id="board"><div class="canvas" id="canvas"><svg id="edges"></svg></div>
       <div class="boardhelp">빈 곳을 드래그해 이동 · 휠로 확대/축소</div>
-      <div class="say" id="say" role="status" aria-live="polite"><div class="av" id="sayAv">🕵️</div><div class="sb"><div class="who" id="sayWho">팀장</div><div class="txt" id="sayTxt"></div></div><button class="x" onclick="hideSay()" aria-label="닫기">✕</button></div>
+      <div class="say" id="say" role="status" aria-live="polite"><div class="av" id="sayAv">🕵️</div><div class="sb"><div class="who" id="sayWho">팀장</div><div class="txt" id="sayTxt"></div></div><button class="x" onclick="hideSay()" aria-label="닫기">✕</button>
+        <div class="nav"><button onclick="sayNav(-1)" id="sayPrev" aria-label="이전 메시지">‹</button><span id="sayIdx"></span><button onclick="sayNav(1)" id="sayNext" aria-label="다음 메시지">›</button></div></div>
+      <button class="sayopen" id="sayOpen" onclick="sayNav(0)">💬 팀장 메시지 <b id="sayCnt"></b></button>
       <div class="zoombar">
         <button onclick="zoomBy(1/1.2)" title="축소">−</button>
         <span class="zl" id="zl">100%</span>
@@ -710,19 +732,19 @@ function confirmRestart(){
 function saveCase(){
   if(!G||G.over)return;
   save.set(CUR.id+'-run',{pts:G.pts,revealed:G.revealed,suspects:[...G.suspects],sel:G.sel,log:G.log,follows:G.follows,
-    wrongKyc:G.wrongKyc,elapsed:Date.now()-G.start,view:{x:VIEW.x,y:VIEW.y,z:VIEW.z},alias:G.alias,aliasN:G.aliasN,seen:[...G.seen]});
+    wrongKyc:G.wrongKyc,elapsed:Date.now()-G.start,view:{x:VIEW.x,y:VIEW.y,z:VIEW.z},alias:G.alias,aliasN:G.aliasN,seen:[...G.seen],msgs:G.msgs});
 }
 function newState(){return{pts:CUR.maxPts,revealed:[CUR.start],fresh:null,suspects:new Set(CUR.suspects.filter(k=>CUR.addr[k].known)),
-  sel:{type:'tx',id:CUR.start},log:[],follows:0,wrongKyc:0,start:Date.now(),alias:{},aliasN:0,seen:new Set([CUR.start]),over:false}}
+  sel:{type:'tx',id:CUR.start},log:[],follows:0,wrongKyc:0,start:Date.now(),alias:{},aliasN:0,seen:new Set([CUR.start]),over:false,msgs:[]}}
 function enterCaseScreen(){
-  hideSay();
   show('case');$('caseTitle').textContent=CUR.title;
+  hideSay();
   $('log').innerHTML=G.log.map(x=>`<li>${x}</li>`).join('');
 }
 function resumeCase(id,r){
   CUR=CASES[id];G=newState();
   Object.assign(G,{pts:r.pts,revealed:r.revealed,suspects:new Set(r.suspects),sel:r.sel,log:r.log||[],follows:r.follows,wrongKyc:r.wrongKyc,
-    start:Date.now()-(r.elapsed||0),alias:r.alias||{},aliasN:r.aliasN||0,seen:new Set(r.seen||r.revealed)});
+    start:Date.now()-(r.elapsed||0),alias:r.alias||{},aliasN:r.aliasN||0,seen:new Set(r.seen||r.revealed),msgs:r.msgs||[]});
   enterCaseScreen();render();
   if(r.view){VIEW.x=r.view.x;VIEW.y=r.view.y;VIEW.z=r.view.z;VIEW.fit=false;applyView(false)}
   toast('저장된 수사를 이어서 진행합니다.','good');
@@ -847,8 +869,13 @@ function renderGoals(){
   let cur=-1;
   const items=CUR.goals.map((g,i)=>{const d=g.d(G);if(!d&&cur<0)cur=i;return{t:g.t,d}});
   const sus=CUR.suspects.filter(k=>!CUR.addr[k].known),found=sus.filter(k=>G.suspects.has(k)&&G.revealed.some(t=>[...CUR.tx[t].in,...CUR.tx[t].out].some(([a])=>a===k))).length;
-  $('goals').innerHTML=`<div class="gh">🎯 수사 목표</div><ol>${items.map((g,i)=>`<li class="${g.d?'done':i===cur?'cur':''}">${g.d?'✔':i===cur?'▶':'·'} ${g.t}</li>`).join('')}</ol>
-    <div class="gsub">🚩 범인 지갑 표시 ${found}/${sus.length} <span>(정확할수록 높은 등급)</span></div>`;
+  const doneN=items.filter(g=>g.d).length;
+  const changed=G._goalCur!==undefined&&G._goalCur!==cur;G._goalCur=cur;
+  $('goals').innerHTML=`<div class="gh">🎯 수사 목표 <small>${doneN}/${items.length} 완료</small></div>
+    ${cur>=0?`<div class="now ${changed?'flash':''}"><div class="k">지금 할 일 · STEP ${cur+1}</div><div class="t">${items[cur].t}</div></div>`:''}
+    <ol>${items.map((g,i)=>`<li class="${g.d?'done':i===cur?'cur':''}"><i>${g.d?'✔':i+1}</i><span>${g.t}</span></li>`).join('')}</ol>
+    <div class="gsub">🚩 범인 지갑 ${found}/${sus.length}<span class="bar"><b style="width:${sus.length?found/sus.length*100:0}%"></b></span></div>`;
+  if(changed&&cur>=0)sfx('found');
 }
 
 /* ---------- 인스펙터 ---------- */
@@ -932,7 +959,7 @@ function toggleFit(){
 (function initPanZoom(){
   const b=$('board');let drag=null;
   b.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.tx,.zoombar,.say'))return;
+    if(e.target.closest('.tx,.zoombar,.say,.sayopen'))return;
     drag={sx:e.clientX,sy:e.clientY,vx:VIEW.x,vy:VIEW.y};b.setPointerCapture(e.pointerId);b.classList.add('dragging');
     $('canvas').classList.remove('anim');
   });
@@ -944,16 +971,35 @@ function toggleFit(){
 })();
 
 /* ---------- 팀장 말풍선 (화면을 가리지 않는 알림) ---------- */
-let sayT;
+// 모든 메시지는 G.msgs에 쌓여서 ‹ › 로 다시 볼 수 있음 (저장·이어하기 포함)
+let sayT,sayI=-1;
 function say(html,who='팀장',kind=''){
-  const b=$('say');b.classList.remove('show');
-  clearTimeout(sayT);
-  sayT=setTimeout(()=>{
-    $('sayWho').textContent=who;$('sayAv').textContent=kind==='hint'?'💡':'🕵️';$('sayTxt').innerHTML=html;
-    b.className='say show'+(kind?' '+kind:'');sfx('talk');
-  },b.classList.contains('show')?120:0);
+  const last=G.msgs[G.msgs.length-1];
+  if(!(last&&last.h===html))G.msgs.push({h:html,w:who,k:kind});
+  sayI=G.msgs.length-1;showSayAt(sayI,true);saveCase();
 }
-function hideSay(){clearTimeout(sayT);$('say').className='say'}
+function showSayAt(i,sound){
+  const b=$('say'),m=G.msgs[i];if(!m)return;
+  const draw=()=>{
+    $('sayWho').textContent=m.w;$('sayAv').textContent=m.k==='hint'?'💡':'🕵️';$('sayTxt').innerHTML=m.h;
+    $('sayIdx').textContent=`${i+1} / ${G.msgs.length}`;
+    $('sayPrev').disabled=i<=0;$('sayNext').disabled=i>=G.msgs.length-1;
+    b.className='say show'+(m.k?' '+m.k:'');$('sayOpen').classList.remove('show');
+    if(sound)sfx('talk');
+  };
+  clearTimeout(sayT);
+  if(sound&&b.classList.contains('show')){b.classList.remove('show');sayT=setTimeout(draw,120)}else draw();
+}
+function sayNav(d){
+  if(!G||!G.msgs.length)return;
+  sayI=d===0?G.msgs.length-1:Math.max(0,Math.min(G.msgs.length-1,sayI+d));
+  showSayAt(sayI,false);
+}
+function hideSay(){
+  clearTimeout(sayT);$('say').className='say';
+  const o=$('sayOpen');
+  if(G&&G.msgs&&G.msgs.length&&$('case').classList.contains('active')){$('sayCnt').textContent=G.msgs.length;o.classList.add('show')}else o.classList.remove('show');
+}
 
 /* ---------- 행동 ---------- */
 function follow(k){
@@ -1026,7 +1072,7 @@ function bridgePuzzle(){
    엔딩
    ========================================================= */
 function win(){
-  hideSay();sfx('win');
+  G.over=true;hideSay();$('sayOpen').classList.remove('show');sfx('win');
   G.over=true;save.set(CUR.id+'-run',null);
   const secs=Math.round((Date.now()-G.start)/1000);
   const sus=CUR.suspects.filter(k=>!CUR.addr[k].known);
