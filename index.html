@@ -672,6 +672,10 @@
   [data-ldm="1"] .hero{background:none;border:none;box-shadow:none}
   .bcap{font-size:12.5px;color:var(--muted);margin:-28px 0 34px}
   .allclear{border-left:3px solid var(--green);background:var(--card2);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+  .set-row.reset .name{color:var(--red)}
+  .set-row.reset{border-top:1px solid var(--line);margin-top:4px}
+  button.danger.solid,[data-theme="light"] button.danger.solid{background:var(--red);color:#fff;border-color:var(--red)}
+  button.danger.solid:hover:not(:disabled){color:#fff;opacity:.88}
 </style>
 </head>
 <body>
@@ -762,7 +766,7 @@ let toastT;function toast(msg,kind=''){const t=$('toast');t.className='toast sho
 function modal(html,buttons=[{label:'확인',primary:true}]){
   const m=$('modal');m.innerHTML=html+'<div class="actions"></div>';
   const box=m.querySelector('.actions');
-  buttons.forEach(b=>{const el=document.createElement('button');el.textContent=b.label;if(b.primary)el.className='primary';
+  buttons.forEach(b=>{const el=document.createElement('button');el.textContent=b.label;if(b.primary)el.className='primary';if(b.danger)el.className='danger solid';
     el.onclick=()=>{if(!b.keep)$('modalBg').classList.remove('show');b.onClick&&b.onClick()};box.appendChild(el)});
   $('modalBg').classList.add('show');
 }
@@ -1935,6 +1939,8 @@ function openSettings(){
     ${row('bgm','배경음악')}${row('sfx','효과음')}
     <div class="set-row"><div><div class="name">세이브 파일</div><div class="vol">진행 기록을 비밀번호로 잠근 파일(.ocd.json)로 옮겨요</div></div>
       <div style="display:flex;gap:6px"><button onclick="exportSaveDialog()">내보내기</button><button onclick="importSaveDialog()">불러오기</button></div></div>
+    <div class="set-row reset"><div><div class="name">진행 기록 초기화</div><div class="vol">튜토리얼과 모든 사건의 진행·등급·배지를 지워요. 화면·소리 설정은 그대로예요.</div></div>
+      <button class="danger" onclick="confirmReset()">초기화</button></div>
     <p style="color:var(--muted);font-size:12px;margin-top:10px">배경음악과 효과음은 외부 파일 없이 브라우저에서 실시간으로 만들어집니다. 설정은 이 브라우저에 저장돼요.</p>`,
     [{label:'닫기',primary:true}]);
   const segSync=()=>$('themeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===document.documentElement.dataset.theme));
@@ -1994,6 +2000,17 @@ async function verifyChain(chain){
   return true;
 }
 function collectSave(){const d={};SAVE_KEYS.forEach(k=>{const v=save.get(k);if(v!==null&&v!==undefined)d[k]=v});return d}
+
+/* ---------- 진행 기록 초기화 ---------- */
+function confirmReset(){
+  modal(`<h2 style="color:var(--red)">진행 기록을 초기화할까요?</h2>
+    <p style="font-size:14px">튜토리얼 진행, 사건별 진행 상황, 최고 등급, 배지가 모두 지워지고 <b>되돌릴 수 없어요.</b></p>
+    <p style="font-size:13px;color:var(--muted)">나중에 다시 쓰고 싶다면 먼저 설정의 세이브 파일 내보내기로 백업해 두세요.</p>`,
+    [{label:'취소'},{label:'모두 초기화',danger:true,onClick:()=>{
+      SAVE_KEYS.filter(k=>!['sound','theme','ldm'].includes(k)).forEach(k=>save.set(k,null));
+      G=null;CUR=null;sfx('unmark');goTitle();toast('진행 기록을 초기화했어요.');
+    }}]);
+}
 
 /* ---------- 내보내기 ---------- */
 function exportSaveDialog(){
