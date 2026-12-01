@@ -53,7 +53,10 @@
   #title h1{font-size:clamp(28px,5vw,46px);margin:0 0 6px;letter-spacing:-.02em}
   #title h1 span{color:var(--accent)}
   #title .sub{color:var(--muted);margin-bottom:34px}
-  .cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;width:min(900px,100%)}
+  .cases{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;width:min(960px,100%)}
+  .cases .case{grid-column:span 2}.cases .case.wide{grid-column:span 3}
+  .cases .grp{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-align:left;margin:6px 0 -4px}
+  @media (max-width:820px){.cases{grid-template-columns:1fr}.cases .case,.cases .case.wide{grid-column:auto}}
   .case{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;text-align:left;cursor:pointer;transition:.15s}
   .case:hover{border-color:var(--accent);transform:translateY(-2px)}
   .case.locked{opacity:.45;cursor:not-allowed}
@@ -184,6 +187,11 @@
   .sayopen b{color:var(--accent);margin-left:2px}
   .say .x{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;border:none;background:transparent;color:var(--muted);font-size:13px}
   .say .x:hover{color:var(--text)}
+  .cmhl{outline:3px solid var(--accent)!important;outline-offset:2px;animation:coachpulse 1.2s ease-in-out infinite;position:relative;z-index:2}
+  @keyframes coachpulse{50%{outline-color:transparent;box-shadow:0 0 0 6px rgba(242,184,75,.35)}}
+  .say.coach{border-left-color:var(--green)}
+  .say.coach .who{color:var(--green)}
+  .say .step{font-size:11.5px;letter-spacing:.05em;color:var(--green)}
   /* ---------- case screen ---------- */
   #case{flex-direction:column;height:100vh}
   #gear{position:fixed;top:10px;right:12px;z-index:40;width:40px;height:40px;padding:0;font-size:20px;line-height:1;border-radius:50%;background:var(--panel2)}
@@ -283,7 +291,7 @@
   <h1>온체인 수사대<br><span>해커의 지갑을 쫓아라</span></h1>
   <div class="sub">블록체인은 익명이 아니라 <b>가명</b>이다. 모든 돈의 흐름은 기록에 남는다.</div>
   <div class="cases" id="caseList"></div>
-  <div class="foot">처음이라면 <b>튜토리얼</b>부터 시작하세요. 사건은 어느 것부터 해도 괜찮아요.<br>※ 게임에 등장하는 주소·거래·기업명은 모두 가상이며, 실제 수사 사례를 단순화해 재구성했습니다.</div>
+  <div class="foot">처음이라면 <b>기초 개념 → 사건 0 · 튜토리얼</b> 순서로 시작하세요. 실전 사건은 어느 것부터 해도 괜찮아요.<br>※ 게임에 등장하는 주소·거래·기업명은 모두 가상이며, 실제 수사 사례를 단순화해 재구성했습니다.</div>
 </section>
 
 <!-- ================= TUTORIAL ================= -->
@@ -373,14 +381,17 @@ document.documentElement.dataset.theme=save.get('theme')||'dark';
    타이틀
    ========================================================= */
 const CASE_LIST=[
-  {key:'tut',no:'튜토리얼',title:'블록탐색기 읽는 법',desc:'블록체인을 몰라도 괜찮아요. 3분이면 수사에 필요한 기본기를 익힐 수 있어요.',go:()=>startTutorial()},
+  {key:'tut',no:'기초 개념',title:'블록체인, 3분 만에 이해하기',desc:'블록체인을 몰라도 괜찮아요. 수사에 필요한 개념을 비유로 쉽게 알려 드려요.',go:()=>startTutorial()},
+  {key:'c0',no:'사건 0 · 튜토리얼',title:'게임 방법 익히기',desc:'교관을 따라 보드 조작, 돈 따라가기, 범인 지갑 표시, KYC 요청까지 직접 해 봐요.',go:()=>openCase('c0')},
   {key:'c1',no:'사건 1 · 입문',title:'가짜 대표의 이메일',desc:'사기 이메일에 속아 보낸 돈이 여러 지갑으로 흩어졌다. 돈이 모이는 거래소를 찾아라.',go:()=>openCase('c1')},
   {key:'c2',no:'사건 2 · 중급',title:'체인을 넘는 자금',desc:'해커가 다른 블록체인으로 돈을 옮겼다. 끊긴 흔적을 "시간과 금액"으로 이어라.',go:()=>openCase('c2')},
   {key:'c3',no:'사건 3 · 고급',title:'콜드월렛 대탈취',desc:'거래소를 턴 해커가 돈을 쪼개고 믹서로 섞었다. 섞이지 않는 단서를 찾아라.',go:()=>openCase('c3')},
 ];
 function goTitle(){
   const list=$('caseList');list.innerHTML='';
-  CASE_LIST.forEach(c=>{const d=document.createElement('div');d.className='case';
+  CASE_LIST.forEach((c,i)=>{
+    if(i===0||i===2){const g=document.createElement('div');g.className='grp';g.textContent=i===0?'① 먼저 익히기':'② 실전 사건';list.appendChild(g)}
+    const d=document.createElement('div');d.className='case'+(i<2?' wide':'');
     const done=save.get(c.key),run=save.get(c.key+'-run');
     let st='';
     if(run)st=`<div class="done" style="color:var(--accent)">▶ 진행 중${run.pts!==undefined?` · 남은 포인트 ${run.pts}`:` · ${run.step+1}/${TUT.length} 단계`}</div>`;
@@ -437,7 +448,7 @@ const TUT=[
          ② 거스름돈 주소도 <b>범인 지갑</b>이다. 🚩 표시해서 묶어 두자.<br>
          ③ 한 거래에 <b>여러 입력</b>이 함께 쓰였다면 같은 주인일 가능성이 크다.<br>
          ④ 최종 목표는 <b>거래소 입금 주소</b>를 찾아 <b>KYC 요청</b>하기.</p>
-         <p>이제 첫 사건에 투입됩니다. 막히면 언제든 <b>💡 힌트</b>와 <b>📖 용어</b> 버튼을 눌러요.</p>`,
+         <p>이제 <b>사건 0 · 튜토리얼</b>에서 게임 조작법을 익혀 봐요. 교관이 한 단계씩 안내해 줄 거예요.</p>`,
    final:true,card:false}
 ];
 let tutStep=0,tutSolved={};
@@ -462,7 +473,7 @@ function renderTut(){
   if(s.quiz){html+=`<div class="choices">${s.quiz.opts.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</div><div class="feedback" id="fb"></div>`}
   $('tutText').innerHTML=html;
   $('tutCard').innerHTML=s.card===false?'':tutCard(s.hl||[]);
-  $('tutNext').textContent=s.final?'사건 1 시작 →':'다음 →';
+  $('tutNext').textContent=s.final?'사건 0 · 튜토리얼 시작 →':'다음 →';
   $('tutNext').disabled=!!s.quiz&&!tutSolved[tutStep];
   $('tutPrev').disabled=tutStep===0;
   saveTut();
@@ -482,7 +493,7 @@ function renderTut(){
   });
 }
 function tutPrev(){if(tutStep>0){tutStep--;renderTut()}}
-function tutNext(){if(TUT[tutStep].final){save.set('tut',{done:true});save.set('tut-run',null);openCase('c1');return}tutStep++;renderTut()}
+function tutNext(){if(TUT[tutStep].final){save.set('tut',{done:true});save.set('tut-run',null);openCase('c0');return}tutStep++;renderTut()}
 
 /* =========================================================
    사건 데이터
@@ -497,6 +508,70 @@ function chainAddr(id,chain){
   return fakeAddr(id);
 }
 const CASES={};
+
+/* ---------- 사건 0: 게임 방법 튜토리얼 (교관이 한 단계씩 안내) ---------- */
+CASES.c0={
+  id:'c0',title:'사건 0 · 튜토리얼',unit:'BTC',chain:'BTC',maxPts:10,minFollows:2,
+  start:'T0',firstPulse:null,
+  addr:{
+    V:{owner:'victim',known:'피해자 민수 지갑'},
+    S:{owner:'suspect',known:'사기범 주소'},
+    D:{owner:'exchange',tag:'코인비트 거래소 입금 주소',tagBy:'TB'},
+    C:{owner:'suspect'},O1:{owner:'other'},
+    HW:{owner:'exchange',tag:'코인비트 핫월렛',tagBy:'TB'},
+  },
+  tx:{
+    T0:{time:'12-01 10:00',col:0,row:0,in:[['V',1.0001]],out:[['S',1.0]],
+        clue:'민수 씨가 "검찰 수사관"을 사칭한 전화에 속아 <b>1 BTC</b>를 보낸 거래예요. 이런 식으로 카드마다 <b>분석 단서</b>가 붙어 있어요.'},
+    TA:{time:'12-01 10:12',col:1,row:0,in:[['S',1.0]],out:[['D',0.6],['C',0.3999]],
+        clue:'사기범이 받은 1 BTC 중 <b>0.6 BTC</b>(딱 떨어지는 금액)를 어딘가로 보냈고, <b>0.3999 BTC</b>는 거스름돈으로 돌아왔어요.'},
+    TB:{time:'12-01 10:40',col:2,row:0,in:[['D',0.6],['O1',2.15]],out:[['HW',2.7499]],
+        clue:'0.6 BTC를 받은 주소가 다른 고객 돈과 함께 <b>거래소 핫월렛</b>으로 들어갔어요. 즉 그 주소는 거래소가 사기범 계정에 만들어 준 <b>입금 주소</b>예요.'},
+  },
+  suspects:['S','C'],
+  win:{addr:'D',needs:'TB'},
+  goals:[
+    {t:'수사 보드 움직여 보기',d:G=>G.flags.drag&&G.flags.fit},
+    {t:'사기범 주소의 돈 따라가기',d:G=>G.revealed.includes('TA')},
+    {t:'거스름돈 지갑 🚩 표시하기',d:G=>G.suspects.has('C')},
+    {t:'돈이 들어간 거래소 찾기',d:G=>G.revealed.includes('TB')},
+    {t:'거래소 입금 주소로 KYC 요청',d:G=>G.over},
+  ],
+  brief:`<p>신입 분석관 연습용 사건이야. (가상의) 민수 씨가 보이스피싱에 속아 <b>1 BTC</b>를 보냈어.</p>
+    <p>왼쪽 아래 <b>교관의 말풍선</b>이 한 단계씩 안내해 줄 거야. 말풍선에 적힌 대로 따라 해 봐!</p>`,
+  coach:[
+    {t:`여기는 <b>수사 보드</b>예요. 돈을 따라갈수록 거래 카드가 하나씩 늘어나요.<br>먼저 <b>격자 빈 곳을 마우스로 꾹 잡고 끌어서</b> 보드를 움직여 보세요.`,
+     done:G=>G.flags.drag,target:null},
+    {t:`잘했어요! 마우스 휠이나 오른쪽 아래 <b>− / +</b>로 확대·축소할 수 있어요.<br>카드가 어디 있는지 모르겠으면 <b>⛶ 전체 보기</b>를 누르면 돼요. 지금 눌러 보세요.`,
+     done:G=>G.flags.fit,target:()=>'#fitBtn'},
+    {t:`카드 <b>맨 윗줄</b>(거래 번호와 시각이 적힌 줄)을 클릭해 보세요. 오른쪽에 <b>🔍 분석 단서</b>가 나와요. 사건을 풀 실마리가 여기 있어요.`,
+     done:G=>G.flags.tx,target:()=>'.tx-h'},
+    {t:`이제 빨간 <b>"사기범 주소"</b> 줄을 클릭하세요. 주소를 클릭하면 오른쪽에 할 수 있는 행동 버튼이 나와요.`,
+     done:G=>G.sel.type==='addr'&&G.sel.id==='S'||G.revealed.includes('TA'),target:()=>'.row[data-a="S"][data-side="out"]'},
+    {t:`오른쪽의 <b>➜ 이 돈 따라가기</b>를 누르면, 이 돈이 다음에 어디로 갔는지 새 카드가 열려요.<br>위쪽 <b>분석 포인트</b>(노란 칸)가 1 줄어드니 아껴 써야 해요.`,
+     done:G=>G.revealed.includes('TA'),target:()=>'#bFollow'},
+    {t:`새 카드가 열렸어요! 출력 중 <b>0.6 BTC</b>는 딱 떨어지는 송금액, <b>0.3999 BTC</b>는 사기범에게 돌아온 <b>거스름돈</b>이에요.<br>거스름돈 지갑을 클릭하고 <b>🚩 범인 지갑으로 표시</b>를 누르세요. 정확히 표시할수록 등급이 올라가요.`,
+     done:G=>G.suspects.has('C'),target:G=>G.sel.type==='addr'&&G.sel.id==='C'?'#bSus':'.row[data-a="C"]'},
+    {t:`막히면 위쪽 버튼을 쓰세요. <b>💡 힌트</b>는 다음에 할 일을, <b>📖 용어</b>는 어려운 말을 알려 줘요. 지난 안내는 이 말풍선의 <b>‹ ›</b>로 다시 볼 수 있어요.<br>지금 <b>📖 용어</b>를 한 번 눌러 보세요.`,
+     done:G=>G.flags.gloss,target:()=>'button[onclick="showGlossary()"]'},
+    {t:`좋아요! 이제 <b>0.6 BTC를 받은 지갑</b>을 클릭하고 <b>➜ 이 돈 따라가기</b>로 그 정체를 확인해 보세요.`,
+     done:G=>G.revealed.includes('TB'),target:G=>G.sel.type==='addr'&&G.sel.id==='D'?'#bFollow':'.row[data-a="D"][data-side="out"]'},
+    {t:`0.6 BTC를 받은 지갑은 <b>거래소 입금 주소</b>였어요! 거래소는 고객 실명을 알고 있죠.<br>이 입금 주소를 클릭하고 <b>🏦 KYC 요청</b>을 보내세요. (모든 고객 돈이 섞인 <b>핫월렛</b>에 보내면 실패해요)`,
+     done:G=>G.over,target:G=>G.sel.type==='addr'&&G.sel.id==='D'?'#bKyc':'.row[data-a="D"]'},
+  ],
+  hints:[[G=>true,'왼쪽 아래 <b>교관의 안내</b>를 따라 해 보세요. 반짝이는 곳을 누르면 돼요.']],
+  ending:{
+    title:'튜토리얼 완료! 이제 진짜 사건에 투입될 준비가 됐어요',
+    result:G=>`코인비트 거래소가 입금 주소(${short(CUR.addr.D.addr)})의 계정 실명 정보를 제공했습니다. 연습 사건 해결!`,
+    learned:[
+      ['수사 보드','빈 곳 드래그로 이동, 휠·버튼으로 확대/축소, ⛶ 전체 보기로 한눈에 보기.'],
+      ['➜ 이 돈 따라가기','주소를 클릭해 다음 거래를 열어요. 분석 포인트를 1 써요.'],
+      ['🚩 범인 지갑 표시','거스름돈처럼 범인 것으로 보이는 지갑을 묶어요. 정확도가 등급에 반영돼요.'],
+      ['🏦 KYC 요청','거래소 입금 주소를 찾으면 사건 해결. 엉뚱한 곳에 보내면 포인트 −2.'],
+    ],
+    real:'실제 수사에서도 블록탐색기로 돈의 흐름을 따라가 거래소 입금 주소를 찾고, 거래소에 실명 정보를 요청하는 것이 기본 절차예요.',
+  },
+};
 
 /* ---------- 사건 1: BEC → 레이어링 → 재집결 → 거래소 ---------- */
 CASES.c1={
@@ -732,10 +807,10 @@ function confirmRestart(){
 function saveCase(){
   if(!G||G.over)return;
   save.set(CUR.id+'-run',{pts:G.pts,revealed:G.revealed,suspects:[...G.suspects],sel:G.sel,log:G.log,follows:G.follows,
-    wrongKyc:G.wrongKyc,elapsed:Date.now()-G.start,view:{x:VIEW.x,y:VIEW.y,z:VIEW.z},alias:G.alias,aliasN:G.aliasN,seen:[...G.seen],msgs:G.msgs});
+    wrongKyc:G.wrongKyc,elapsed:Date.now()-G.start,view:{x:VIEW.x,y:VIEW.y,z:VIEW.z},alias:G.alias,aliasN:G.aliasN,seen:[...G.seen],msgs:G.msgs,flags:G.flags,coachI:G.coachI});
 }
 function newState(){return{pts:CUR.maxPts,revealed:[CUR.start],fresh:null,suspects:new Set(CUR.suspects.filter(k=>CUR.addr[k].known)),
-  sel:{type:'tx',id:CUR.start},log:[],follows:0,wrongKyc:0,start:Date.now(),alias:{},aliasN:0,seen:new Set([CUR.start]),over:false,msgs:[]}}
+  sel:{type:'tx',id:CUR.start},log:[],follows:0,wrongKyc:0,start:Date.now(),alias:{},aliasN:0,seen:new Set([CUR.start]),over:false,msgs:[],flags:{},coachI:0}}
 function enterCaseScreen(){
   show('case');$('caseTitle').textContent=CUR.title;
   hideSay();
@@ -744,10 +819,11 @@ function enterCaseScreen(){
 function resumeCase(id,r){
   CUR=CASES[id];G=newState();
   Object.assign(G,{pts:r.pts,revealed:r.revealed,suspects:new Set(r.suspects),sel:r.sel,log:r.log||[],follows:r.follows,wrongKyc:r.wrongKyc,
-    start:Date.now()-(r.elapsed||0),alias:r.alias||{},aliasN:r.aliasN||0,seen:new Set(r.seen||r.revealed),msgs:r.msgs||[]});
+    start:Date.now()-(r.elapsed||0),alias:r.alias||{},aliasN:r.aliasN||0,seen:new Set(r.seen||r.revealed),msgs:r.msgs||[],flags:r.flags||{},coachI:r.coachI||0});
   enterCaseScreen();render();
   if(r.view){VIEW.x=r.view.x;VIEW.y=r.view.y;VIEW.z=r.view.z;VIEW.fit=false;applyView(false)}
   toast('저장된 수사를 이어서 진행합니다.','good');
+  if(CUR.coach)coachSay();
 }
 function startCase(id){
   CUR=CASES[id];save.set(id+'-run',null);G=newState();
@@ -757,6 +833,7 @@ function startCase(id){
   render();
   VIEW.x=20;VIEW.y=10;VIEW.z=1;VIEW.fit=false;applyView(false);
   showBrief(true);
+  if(CUR.coach)setTimeout(coachSay,300);
 }
 function showBrief(first){
   modal(`<div class="speaker">팀장</div><h2>${CUR.title}</h2>${CUR.brief}
@@ -767,6 +844,7 @@ function showBrief(first){
     [{label:first?'수사 시작':'닫기',primary:true}]);
 }
 function showGlossary(){
+  setTimeout(()=>setFlag('gloss'),0);
   const T=[
     ['블록체인','모두가 똑같이 나눠 갖는 공개 거래 장부. 누구나 열어볼 수 있어요.'],
     ['주소 / 지갑','장부 속 계좌번호 같은 것. 이름은 없고 bc1q…, T…, 0x… 같은 문자열만 있어요.'],
@@ -816,10 +894,10 @@ function render(){
     cv.appendChild(el);
   });
   G.fresh=null;
-  cv.querySelectorAll('.tx-h').forEach(h=>h.onclick=()=>{G.sel={type:'tx',id:h.dataset.tx};render()});
+  cv.querySelectorAll('.tx-h').forEach(h=>h.onclick=()=>{G.sel={type:'tx',id:h.dataset.tx};G.flags.tx=1;render()});
   cv.querySelectorAll('.row').forEach(r=>r.onclick=()=>{sfx('select');G.sel={type:'addr',id:r.dataset.a,tx:r.dataset.tx,side:r.dataset.side};render()});
   requestAnimationFrame(drawEdges);
-  renderPips();renderGoals();renderInsp();saveCase();
+  renderPips();renderGoals();renderInsp();saveCase();checkCoach();
 }
 function rowHtml([a,v,n],tid,side){
   const tags=[];const kn=tagKnown(a);const o=CUR.addr[a].owner;
@@ -953,6 +1031,7 @@ function focusTx(tid,z){
   VIEW.fit=false;applyView(true);
 }
 function toggleFit(){
+  setFlag('fit');
   if(VIEW.fit){focusTx(G.sel.type==='tx'?G.sel.id:(G.sel.tx||G.revealed[G.revealed.length-1]),1)}
   else fitAll(true);
 }
@@ -963,7 +1042,8 @@ function toggleFit(){
     drag={sx:e.clientX,sy:e.clientY,vx:VIEW.x,vy:VIEW.y};b.setPointerCapture(e.pointerId);b.classList.add('dragging');
     $('canvas').classList.remove('anim');
   });
-  b.addEventListener('pointermove',e=>{if(!drag)return;VIEW.x=drag.vx+e.clientX-drag.sx;VIEW.y=drag.vy+e.clientY-drag.sy;VIEW.fit=false;applyView(false)});
+  b.addEventListener('pointermove',e=>{if(!drag)return;VIEW.x=drag.vx+e.clientX-drag.sx;VIEW.y=drag.vy+e.clientY-drag.sy;VIEW.fit=false;applyView(false);
+    if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>40)setFlag('drag')});
   const end=()=>{drag=null;b.classList.remove('dragging')};
   b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
   b.addEventListener('wheel',e=>{e.preventDefault();const r=b.getBoundingClientRect();
@@ -981,7 +1061,7 @@ function say(html,who='팀장',kind=''){
 function showSayAt(i,sound){
   const b=$('say'),m=G.msgs[i];if(!m)return;
   const draw=()=>{
-    $('sayWho').textContent=m.w;$('sayAv').textContent=m.k==='hint'?'💡':'🕵️';$('sayTxt').innerHTML=m.h;
+    $('sayWho').textContent=m.w;$('sayAv').textContent=m.k==='hint'?'💡':m.k==='coach'?'🎖️':'🕵️';$('sayTxt').innerHTML=m.h;
     $('sayIdx').textContent=`${i+1} / ${G.msgs.length}`;
     $('sayPrev').disabled=i<=0;$('sayNext').disabled=i>=G.msgs.length-1;
     b.className='say show'+(m.k?' '+m.k:'');$('sayOpen').classList.remove('show');
@@ -999,6 +1079,23 @@ function hideSay(){
   clearTimeout(sayT);$('say').className='say';
   const o=$('sayOpen');
   if(G&&G.msgs&&G.msgs.length&&$('case').classList.contains('active')){$('sayCnt').textContent=G.msgs.length;o.classList.add('show')}else o.classList.remove('show');
+}
+
+/* ---------- 사건 0 교관 안내 ---------- */
+function setFlag(k){if(!G||G.over||!$('case').classList.contains('active'))return;if(!G.flags[k]){G.flags[k]=1;saveCase();renderGoals()}checkCoach()}
+function coachSay(){const st=CUR.coach[G.coachI];if(st)say(`<b class="step">교관 안내 ${G.coachI+1} / ${CUR.coach.length}</b><br>${st.t}`,'교관','coach');applyCoach()}
+function checkCoach(){
+  if(!CUR||!CUR.coach||!G||G.over)return applyCoach();
+  let moved=false;
+  while(G.coachI<CUR.coach.length&&CUR.coach[G.coachI].done(G)){G.coachI++;moved=true}
+  if(moved){sfx('right');saveCase();setTimeout(coachSay,250)}
+  applyCoach();
+}
+function applyCoach(){
+  document.querySelectorAll('.cmhl').forEach(e=>e.classList.remove('cmhl'));
+  if(!CUR||!CUR.coach||!G||G.over)return;
+  const st=CUR.coach[G.coachI];if(!st||!st.target)return;
+  document.querySelectorAll(st.target(G)).forEach(e=>e.classList.add('cmhl'));
 }
 
 /* ---------- 행동 ---------- */
@@ -1084,7 +1181,7 @@ function win(){
   const grade=r>=0.95?'S':r>=0.8?'A':r>=0.6?'B':'C';
   const prev=save.get(CUR.id);if(!prev||'SABC'.indexOf(grade)<'SABC'.indexOf(prev.grade))save.set(CUR.id,{grade});
   const E=CUR.ending;
-  const nextCase={c1:'c2',c2:'c3'}[CUR.id];
+  const nextCase={c0:'c1',c1:'c2',c2:'c3'}[CUR.id];
   const courseUrl='https://www.kmooc.kr/view/search/'+encodeURIComponent('가상자산 추적과 분석');
   const gradeMsg={S:'완벽한 수사! 베테랑 분석관이네요.',A:'훌륭해요! 조금만 더 정확하면 S등급.',B:'사건은 해결! 범인 지갑 표시와 포인트 절약에 신경 써 보세요.',C:'해결은 했지만 헤맨 흔적이 많아요. 재수사로 등급을 올려 보세요.'}[grade];
   $('report').innerHTML=`
