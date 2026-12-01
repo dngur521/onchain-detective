@@ -660,6 +660,15 @@
   .ledger{opacity:.05}
   @media (max-width:820px){.ledger{display:none}}
   [data-theme="light"] .ledger{opacity:.05}
+  .pwf{display:grid;gap:8px;margin:12px 0}
+  .pwf input{font:inherit;font-size:15px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--text)}
+  .pwf input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .chainchk{font-size:13.5px;padding:8px 12px;border-radius:8px;margin:10px 0;border-left:3px solid var(--green);background:var(--card2)}
+  .chainchk.no{border-left-color:var(--red);color:var(--red)}
+  .savetbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 4px}
+  .savetbl th,.savetbl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .savetbl th{color:var(--muted);font-weight:600}
+  .savetbl td:last-child{font-family:var(--mono)}
 </style>
 </head>
 <body>
@@ -751,7 +760,7 @@ function modal(html,buttons=[{label:'확인',primary:true}]){
   const m=$('modal');m.innerHTML=html+'<div class="actions"></div>';
   const box=m.querySelector('.actions');
   buttons.forEach(b=>{const el=document.createElement('button');el.textContent=b.label;if(b.primary)el.className='primary';
-    el.onclick=()=>{$('modalBg').classList.remove('show');b.onClick&&b.onClick()};box.appendChild(el)});
+    el.onclick=()=>{if(!b.keep)$('modalBg').classList.remove('show');b.onClick&&b.onClick()};box.appendChild(el)});
   $('modalBg').classList.add('show');
 }
 // 진행 저장(브라우저 저장소가 막혀 있어도 게임은 동작)
@@ -1920,6 +1929,8 @@ function openSettings(){
     <div class="set-row"><div><div class="name">저사양 모드 (LDM)</div><div class="vol">배경 애니메이션과 유리 효과를 꺼서 가볍게 돌아가요</div></div>
       <button class="switch" id="ldmSw" aria-label="저사양 모드 켜기/끄기"></button></div>
     ${row('bgm','배경음악')}${row('sfx','효과음')}
+    <div class="set-row"><div><div class="name">세이브 파일</div><div class="vol">진행 기록을 비밀번호로 잠근 파일(.ocd.json)로 옮겨요</div></div>
+      <div style="display:flex;gap:6px"><button onclick="exportSaveDialog()">내보내기</button><button onclick="importSaveDialog()">불러오기</button></div></div>
     <p style="color:var(--muted);font-size:12px;margin-top:10px">배경음악과 효과음은 외부 파일 없이 브라우저에서 실시간으로 만들어집니다. 설정은 이 브라우저에 저장돼요.</p>`,
     [{label:'닫기',primary:true}]);
   const segSync=()=>$('themeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===document.documentElement.dataset.theme));
@@ -1936,6 +1947,125 @@ function openSettings(){
     vol.oninput=()=>{SND[k+'Vol']=vol.value/100;applySound(true);sync()};
     vol.onchange=()=>{if(k==='sfx')sfx('select')};
   });
+}
+
+/* =========================================================
+   세이브 파일 내보내기 / 불러오기  (*.ocd.json)
+   블록체인에서 실제로 쓰는 방식을 본떠 만들었어요.
+   1) 진행 기록 체인: 항목마다 "이전 항목의 해시"를 넣고 SHA-256으로 다시 해시
+      → 한 글자만 바뀌어도 뒤쪽 해시가 전부 틀어짐 (블록 연결 구조)
+   2) 금고(vault): 실제 저장 데이터는 비밀번호로 잠금
+      - 비밀번호 → PBKDF2-HMAC-SHA256 (BIP-39 시드·지갑 키스토어가 쓰는 키 늘리기 방식)
+      - AES-256-GCM 암호화 (이더리움 키스토어처럼 암호문 + 무결성 검증)
+      - 체인의 마지막 해시를 추가 인증 데이터로 묶어서, 체인을 고치면 금고도 열리지 않음
+   ========================================================= */
+const SAVE_KEYS=['tut','tut-run','c0','c0-run','c1','c1-run','c2','c2-run','c3','c3-run','c4','c4-run','sound','theme','ldm'];
+const KDF_ITER=150000;
+const enc=new TextEncoder(),dec=new TextDecoder();
+const toHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const toB64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha256(str){return toHex(await crypto.subtle.digest('SHA-256',enc.encode(str)))}
+async function deriveKey(pw,salt,iter){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function blockFields(b){return [b.index,b.id,b.name,b.status,b.progress,b.rank??'-',b.prevHash].join('|')}
+async function buildChain(data){
+  const items=[];
+  const tr=data['tut-run'],td=data['tut'];
+  items.push({id:'concept',name:'기초 개념',status:td?'완료':tr?'진행 중':'시작 안 함',progress:td?`${TUT.length}/${TUT.length} 단계`:tr?`${tr.step+1}/${TUT.length} 단계`:'-',rank:null});
+  for(const id of ['c0','c1','c2','c3','c4']){
+    const best=data[id],run=data[id+'-run'];
+    items.push({id,name:CASES[id].title,status:best?'해결':run?'진행 중':'시작 안 함',
+      progress:run?`남은 포인트 ${run.pts}, 확인한 거래 ${run.revealed.length}건`:best?'완료':'-',rank:best?best.grade:null});
+  }
+  let prev='0'.repeat(64);const chain=[];
+  for(let i=0;i<items.length;i++){const b={index:i,...items[i],prevHash:prev};b.hash=await sha256(blockFields(b));chain.push(b);prev=b.hash}
+  return chain;
+}
+async function verifyChain(chain){
+  let prev='0'.repeat(64);
+  for(const b of chain){if(b.prevHash!==prev)return false;if(await sha256(blockFields(b))!==b.hash)return false;prev=b.hash}
+  return true;
+}
+function collectSave(){const d={};SAVE_KEYS.forEach(k=>{const v=save.get(k);if(v!==null&&v!==undefined)d[k]=v});return d}
+
+/* ---------- 내보내기 ---------- */
+function exportSaveDialog(){
+  if(!window.crypto||!crypto.subtle){toast('이 브라우저에서는 암호화 기능을 쓸 수 없어요. https 주소에서 열어 주세요.','bad');return}
+  modal(`<h2>세이브 파일 내보내기</h2>
+    <p style="font-size:14px">비밀번호를 정하세요. 불러올 때 이 비밀번호가 있어야 열려요. <b>비밀번호를 잊으면 복구할 수 없어요.</b> (지갑의 시드 문구처럼요)</p>
+    <div class="pwf"><input type="password" id="pw1" placeholder="비밀번호 (4자 이상)" autocomplete="new-password"><input type="password" id="pw2" placeholder="비밀번호 확인" autocomplete="new-password"></div>
+    <div class="feedback" id="pwfb"></div>`,
+    [{label:'취소'},{label:'내보내기',primary:true,keep:true,onClick:async()=>{
+      const a=$('pw1').value,b=$('pw2').value,fb=$('pwfb');
+      if(a.length<4){fb.className='feedback show no';fb.textContent='비밀번호는 4자 이상이어야 해요.';return}
+      if(a!==b){fb.className='feedback show no';fb.textContent='두 비밀번호가 서로 달라요.';return}
+      fb.className='feedback show ok';fb.textContent='암호화하는 중…';
+      try{await doExport(a);$('modalBg').classList.remove('show');toast('세이브 파일을 내보냈어요.','good')}
+      catch(e){fb.className='feedback show no';fb.textContent='내보내기에 실패했어요: '+e.message}
+    }}]);
+  setTimeout(()=>$('pw1')&&$('pw1').focus(),50);
+}
+async function doExport(pw){
+  const data=collectSave();
+  const chain=await buildChain(data);
+  const head=chain[chain.length-1].hash;
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pw,salt,KDF_ITER);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(head)},key,enc.encode(JSON.stringify(data)));
+  const got=Object.keys(BADGES).filter(k=>data[k]);
+  const file={
+    format:'onchain-detective-save',version:1,exportedAt:new Date().toISOString(),
+    player:{rank:rankName(got.length),badges:got.map(k=>BADGES[k][1])},
+    progress:chain,
+    vault:{cipher:'AES-256-GCM',kdf:'PBKDF2-HMAC-SHA256',iterations:KDF_ITER,salt:toB64(salt),iv:toB64(iv),boundTo:head,ciphertext:toB64(ct)},
+    note:'progress 항목은 앞 항목의 해시로 이어진 체인이에요. 내용을 고치면 해시가 맞지 않아 불러올 수 없어요. 실제 저장 데이터는 vault 안에 비밀번호로 잠겨 있어요.'
+  };
+  const blob=new Blob([JSON.stringify(file,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  const d=new Date(),pad=n=>String(n).padStart(2,'0');
+  a.href=url;a.download=`onchain-detective_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.ocd.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+/* ---------- 불러오기 ---------- */
+function importSaveDialog(){
+  if(!window.crypto||!crypto.subtle){toast('이 브라우저에서는 암호화 기능을 쓸 수 없어요. https 주소에서 열어 주세요.','bad');return}
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;
+    let file;try{file=JSON.parse(await f.text())}catch(e){toast('JSON 파일이 아니에요.','bad');return}
+    if(file.format!=='onchain-detective-save'||!file.vault||!Array.isArray(file.progress)){toast('온체인 수사대 세이브 파일이 아니에요.','bad');return}
+    const ok=await verifyChain(file.progress);
+    const rows=file.progress.map(b=>`<tr><td>${b.name}</td><td>${b.status}</td><td>${b.rank||'-'}</td></tr>`).join('');
+    modal(`<h2>세이브 파일 불러오기</h2>
+      <p style="font-size:13px;color:var(--muted)">${f.name} · ${new Date(file.exportedAt).toLocaleString('ko-KR')} 저장</p>
+      <div class="chainchk ${ok?'ok':'no'}">${ok?'<i class="ic ic-check"></i>기록 체인 검증 통과: 해시 연결이 모두 맞아요.':'<i class="ic ic-x"></i>기록 체인 검증 실패: 파일 내용이 고쳐졌어요.'}</div>
+      <table class="savetbl"><tr><th>항목</th><th>상태</th><th>최고 등급</th></tr>${rows}</table>
+      ${ok?`<div class="pwf"><input type="password" id="pwi" placeholder="내보낼 때 정한 비밀번호" autocomplete="current-password"></div>
+      <p style="font-size:12.5px;color:var(--muted)">불러오면 지금 이 브라우저의 진행 기록이 파일 내용으로 바뀌어요.</p>`:''}
+      <div class="feedback" id="pwfb"></div>`,
+      ok?[{label:'취소'},{label:'불러오기',primary:true,keep:true,onClick:async()=>{
+        const fb=$('pwfb');fb.className='feedback show ok';fb.textContent='금고를 여는 중…';
+        try{
+          const v=file.vault,head=file.progress[file.progress.length-1].hash;
+          if(v.boundTo!==head)throw new Error('chain');
+          const key=await deriveKey($('pwi').value,fromB64(v.salt),v.iterations);
+          const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(v.iv),additionalData:enc.encode(head)},key,fromB64(v.ciphertext));
+          const data=JSON.parse(dec.decode(pt));
+          SAVE_KEYS.forEach(k=>save.set(k,null));
+          Object.entries(data).forEach(([k,val])=>{if(SAVE_KEYS.includes(k))save.set(k,val)});
+          document.documentElement.dataset.theme=save.get('theme')||'dark';
+          document.documentElement.dataset.ldm=save.get('ldm')?'1':'0';
+          Object.assign(SND,{bgmOn:true,bgmVol:0.25,sfxOn:true,sfxVol:0.25},save.get('sound')||{});applySound(true);
+          $('modalBg').classList.remove('show');sfx('found');goTitle();toast('세이브 파일을 불러왔어요.','good');
+        }catch(e){sfx('error');fb.className='feedback show no';fb.textContent='비밀번호가 맞지 않거나 파일이 손상됐어요.'}
+      }}]:[{label:'닫기',primary:true}]);
+    setTimeout(()=>$('pwi')&&$('pwi').focus(),50);
+  };
+  inp.click();
 }
 
 // 배경 장부: 가상 거래 해시가 천천히 흘러감
