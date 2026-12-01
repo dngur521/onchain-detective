@@ -200,6 +200,26 @@
   .ev label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;background:var(--panel2)}
   .ev label:has(input:checked){border-color:var(--accent2);background:rgba(88,166,255,.08)}
   .ev input{margin-top:3px;accent-color:var(--accent2)}
+  .row .v{text-align:right}
+  .sp{display:block;font-family:var(--sans);font-size:10.5px;margin-top:2px;font-weight:600}
+  .sp.go{color:var(--accent2)}.sp.un{color:var(--muted)}.sp.done{color:var(--green)}
+  .row{flex-wrap:wrap}
+  .ra{flex-basis:100%;display:flex;gap:5px;margin-top:6px}
+  .ra button{flex:1;padding:5px 4px;font-size:12px;white-space:nowrap}
+  .act{position:absolute;z-index:7;display:none;background:var(--panel);border:1px solid var(--accent2);border-radius:10px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+  .act.show{display:block;animation:pop .18s ease}
+  .act .an{font-size:12px;font-weight:800;color:var(--accent2);margin:0 2px 6px}
+  .act .ab{display:flex;gap:6px}
+  .act button{padding:6px 10px;font-size:13px;white-space:nowrap}
+  .badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:-14px 0 26px}
+  .bdg{display:flex;flex-direction:column;align-items:center;gap:2px;width:84px;font-size:11px;color:var(--muted);text-align:center}
+  .bdg i{font-style:normal;font-size:26px;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1.5px dashed var(--line);filter:grayscale(1);opacity:.45}
+  .bdg.on i{filter:none;opacity:1;border:1.5px solid var(--accent);background:rgba(242,184,75,.12)}
+  .bdg.on{color:var(--text)}
+  .rank{text-align:center;font-size:13px;color:var(--muted);margin:-4px 0 10px}
+  .rank b{color:var(--accent)}
+  .newbadge{display:flex;align-items:center;gap:12px;background:rgba(242,184,75,.12);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;margin:14px 0}
+  .newbadge i{font-style:normal;font-size:30px}
   /* ---------- case screen ---------- */
   #case{flex-direction:column;height:100vh}
   #gear{position:fixed;top:10px;right:12px;z-index:40;width:40px;height:40px;padding:0;font-size:20px;line-height:1;border-radius:50%;background:var(--panel2)}
@@ -298,6 +318,7 @@
   <div class="badge">K-MOOC · 가상자산 추적과 분석</div>
   <h1>온체인 수사대<br><span>해커의 지갑을 쫓아라</span></h1>
   <div class="sub">블록체인은 익명이 아니라 <b>가명</b>이다. 모든 돈의 흐름은 기록에 남는다.</div>
+  <div class="rank" id="rank"></div><div class="badges" id="badges"></div>
   <div class="cases" id="caseList"></div>
   <div class="foot">처음이라면 <b>기초 개념 → 사건 0 · 튜토리얼</b> 순서로 시작하세요. 실전 사건은 어느 것부터 해도 괜찮아요.<br>※ 게임에 등장하는 주소·거래·기업명은 모두 가상이며, 실제 수사 사례를 단순화해 재구성했습니다.</div>
 </section>
@@ -329,7 +350,8 @@
   </div>
   <div class="main">
     <div class="board" id="board"><div class="canvas" id="canvas"><svg id="edges"></svg></div>
-      <div class="boardhelp">빈 곳을 드래그해 이동 · 휠로 확대/축소</div>
+      <div class="boardhelp">빈 곳 드래그: 이동 · 휠: 확대/축소 · 단축키 F 따라가기 · M 범인 표시 · 0 전체 보기</div>
+
       <div class="say" id="say" role="status" aria-live="polite"><div class="av" id="sayAv">🕵️</div><div class="sb"><div class="who" id="sayWho">팀장</div><div class="txt" id="sayTxt"></div></div><button class="x" onclick="hideSay()" aria-label="닫기">✕</button>
         <div class="nav"><button onclick="sayNav(-1)" id="sayPrev" aria-label="이전 메시지">‹</button><span id="sayIdx"></span><button onclick="sayNav(1)" id="sayNext" aria-label="다음 메시지">›</button></div></div>
       <button class="sayopen" id="sayOpen" onclick="sayNav(0)">💬 팀장 메시지 <b id="sayCnt"></b></button>
@@ -407,6 +429,9 @@ function goTitle(){
     else if(done)st=`<div class="done">✔ ${c.key==='tut'?'완료':'해결'}${done.grade?' · 최고 등급 '+done.grade:''}</div>`;
     d.innerHTML=`<div class="no">${c.no}</div><h3>${c.title}</h3><p>${c.desc}</p>${st}`;
     d.onclick=c.go;list.appendChild(d)});
+  const got=Object.keys(BADGES).filter(k=>save.get(k));
+  $('rank').innerHTML=`수사관 등급 <b>${rankName(got.length)}</b> · 배지 ${got.length}/${Object.keys(BADGES).length}`;
+  $('badges').innerHTML=Object.entries(BADGES).map(([k,[ic,nm]])=>`<div class="bdg ${save.get(k)?'on':''}" title="${nm}"><i>${ic}</i>${save.get(k)?nm:'???'}</div>`).join('');
   show('title');
 }
 
@@ -878,6 +903,9 @@ CASES.c4={
   },
 };
 
+// 사건별 배지 (수사 기법)
+const BADGES={c0:['🎓','수사 기본기'],c1:['🧩','클러스터링'],c2:['🌉','체인 호핑 추적'],c3:['🌀','믹서 해독'],c4:['🌐','국제 공조']};
+function rankName(n){return n>=5?'베테랑 수사관':n>=3?'정식 분석관':n>=1?'수습 분석관':'신입'}
 // 거래 해시·주소 생성, 주소 → 다음 거래 인덱스
 for(const C of Object.values(CASES)){
   for(const [k,a] of Object.entries(C.addr))a.addr=chainAddr(C.id+'-'+k,a.chain||C.chain);
@@ -930,7 +958,7 @@ function startCase(id){
   enterCaseScreen();
   addLog('사건 접수 · '+CUR.title.split('·')[1].trim());
   render();
-  VIEW.x=20;VIEW.y=10;VIEW.z=1;VIEW.fit=false;applyView(false);
+  VIEW.x=20;VIEW.y=48;VIEW.z=1;VIEW.fit=false;applyView(false);
   showBrief(true);
   if(CUR.coach)setTimeout(coachSay,300);
 }
@@ -996,7 +1024,7 @@ function render(){
   cv.querySelectorAll('.tx-h').forEach(h=>h.onclick=()=>{G.sel={type:'tx',id:h.dataset.tx};G.flags.tx=1;render()});
   cv.querySelectorAll('.row').forEach(r=>r.onclick=()=>{sfx('select');G.sel={type:'addr',id:r.dataset.a,tx:r.dataset.tx,side:r.dataset.side};render()});
   requestAnimationFrame(drawEdges);
-  renderPips();renderGoals();renderInsp();saveCase();checkCoach();
+  renderPips();renderGoals();renderInsp();saveCase();checkCoach();requestAnimationFrame(placeAct);
 }
 function rowHtml([a,v,n],tid,side){
   const tags=[];const kn=tagKnown(a);const o=CUR.addr[a].owner;
@@ -1009,7 +1037,23 @@ function rowHtml([a,v,n],tid,side){
   return `<div class="row ${isSel?'sel':''} ${pulse?'pulse':''} ${o==='mix'?'grp':''}" data-a="${a}" data-tx="${tid}" data-side="${side}">
     <div><div class="nm">${kn&&o!=='mix'?'':name}${kn&&o!=='mix'?`<span class="tags">${tags.shift()}</span>`:''}</div>
     <div class="a">${o==='mix'?'누구 것인지 구분할 수 없음':short(CUR.addr[a].addr)}</div>${tags.length?`<div class="tags">${tags.join('')}</div>`:''}</div>
-    <div class="v">${val}</div></div>`;
+    <div class="v">${val}${side==='out'&&o!=='mix'?spentTag(a):''}</div>${isSel&&o!=='mix'?rowActs(a):''}</div>`;
+}
+// 선택한 주소 줄 안에 바로 행동 버튼 (시선 이동 최소화)
+function rowActs(k){
+  const a=CUR.addr[k],nx=CUR.spentIn[k],opened=nx&&G.revealed.includes(nx),fixed=a.known&&a.owner==='suspect';
+  const fl=opened?'✓ 추적함':nx&&!CUR.special?.[k]?'➜ 따라가기 −1':'➜ 따라가기';
+  return `<div class="ra" onclick="event.stopPropagation()">
+    <button class="primary" ${opened||(G.pts<=0&&nx)?'disabled':''} onclick="follow('${k}')">${fl}</button>
+    <button ${fixed?'disabled':''} onclick="toggleSus('${k}')">${fixed?'🚩 확인됨':G.suspects.has(k)?'✖ 해제':'🚩 범인'}</button>
+    <button class="danger" onclick="kyc('${k}')">🏦 KYC</button></div>`;
+}
+// 실제 블록탐색기처럼 출력이 "이미 쓰였는지(Spent) / 아직 그대로인지(Unspent)" 표시
+function spentTag(a){
+  const nx=CUR.spentIn[a];
+  if(!nx)return '<span class="sp un">● 미사용</span>';
+  if(G.revealed.includes(nx))return '<span class="sp done">✓ 추적함</span>';
+  return '<span class="sp go">➜ 이후 거래 있음</span>';
 }
 function drawEdges(){
   const cv=$('canvas'),svg=$('edges');
@@ -1087,11 +1131,26 @@ function renderInsp(){
     </div>`;
   $('bFollow').onclick=()=>follow(k);
   const g=$('bGo');if(g)g.onclick=()=>{G.sel={type:'tx',id:next};render();focusTx(next)};
-  $('bSus').onclick=()=>{
-    if(isS){G.suspects.delete(k);sfx('unmark')}else{G.suspects.add(k);sfx('mark');addLog(`🚩 범인 지갑 표시: <b>${dispName(k)}</b>`)}
-    render()};
+  $('bSus').onclick=()=>toggleSus(k);
   $('bKyc').onclick=()=>kyc(k);
 }
+
+function toggleSus(k){
+  const a=CUR.addr[k];if(!a||(a.known&&a.owner==='suspect')||a.owner==='mix')return;
+  if(G.suspects.has(k)){G.suspects.delete(k);sfx('unmark')}else{G.suspects.add(k);sfx('mark');addLog(`🚩 범인 지갑 표시: <b>${dispName(k)}</b>`)}
+  render();
+}
+function placeAct(){}
+// 단축키
+document.addEventListener('keydown',e=>{
+  if(!$('case').classList.contains('active')||$('modalBg').classList.contains('show')||!G||G.over)return;
+  if(e.target.closest('input,textarea'))return;
+  const k=e.key.toLowerCase();
+  if(k==='f'&&G.sel.type==='addr'){follow(G.sel.id)}
+  else if(k==='m'&&G.sel.type==='addr'){toggleSus(G.sel.id)}
+  else if(k==='0'){toggleFit()}
+  else if(k==='escape'){G.sel={type:'tx',id:G.sel.tx||G.revealed[G.revealed.length-1]};render()}
+});
 
 /* ---------- 지도 이동 / 확대·축소 ---------- */
 function posIn(el){let x=0,y=0,n=el;const cv=$('canvas');while(n&&n!==cv){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent}return{x,y}}
@@ -1099,7 +1158,7 @@ const VIEW={x:0,y:0,z:1,fit:false};
 const ZMIN=0.3,ZMAX=1.6;
 let viewSaveT;
 function applyView(anim){
-  clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>{if($('case').classList.contains('active'))saveCase()},400);
+    clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>{if($('case').classList.contains('active'))saveCase()},400);
   const cv=$('canvas');cv.classList.toggle('anim',!!anim);
   cv.style.transform=`translate(${VIEW.x}px,${VIEW.y}px) scale(${VIEW.z})`;
   $('zl').textContent=Math.round(VIEW.z*100)+'%';
@@ -1137,7 +1196,7 @@ function toggleFit(){
 (function initPanZoom(){
   const b=$('board');let drag=null;
   b.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.tx,.zoombar,.say,.sayopen'))return;
+    if(e.target.closest('.tx,.zoombar,.say,.sayopen,.act'))return;
     drag={sx:e.clientX,sy:e.clientY,vx:VIEW.x,vy:VIEW.y};b.setPointerCapture(e.pointerId);b.classList.add('dragging');
     $('canvas').classList.remove('anim');
   });
@@ -1336,6 +1395,7 @@ function win(){
   const max=(CUR.maxPts-CUR.minFollows)*10+sus.length*8;
   const r=score/max;
   const grade=r>=0.95?'S':r>=0.8?'A':r>=0.6?'B':'C';
+  const firstClear=!save.get(CUR.id);
   const prev=save.get(CUR.id);if(!prev||'SABC'.indexOf(grade)<'SABC'.indexOf(prev.grade))save.set(CUR.id,{grade});
   const E=CUR.ending;
   const nextCase={c0:'c1',c1:'c2',c2:'c3',c3:'c4'}[CUR.id];
@@ -1343,6 +1403,7 @@ function win(){
   const gradeMsg={S:'완벽한 수사! 베테랑 분석관이네요.',A:'훌륭해요! 조금만 더 정확하면 S등급.',B:'사건은 해결! 범인 지갑 표시와 포인트 절약에 신경 써 보세요.',C:'해결은 했지만 헤맨 흔적이 많아요. 재수사로 등급을 올려 보세요.'}[grade];
   $('report').innerHTML=`
     <div class="stamp">CASE CLOSED</div>
+    ${BADGES[CUR.id]?`<div class="newbadge"><i>${BADGES[CUR.id][0]}</i><div><b>${firstClear?'새 배지 획득!':'배지 보유 중'} · ${BADGES[CUR.id][1]}</b><br><span style="font-size:12.5px;color:var(--muted)">수사관 등급: ${rankName(Object.keys(BADGES).filter(k=>save.get(k)).length)}</span></div></div>`:''}
     <h2 style="margin:0 0 4px">${CUR.title}</h2>
     <p style="margin:0 0 6px;font-weight:700">${E.title}</p>
     <p style="color:var(--muted);margin:0 0 16px">${E.result(G)}</p>
