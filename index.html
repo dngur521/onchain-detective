@@ -192,6 +192,14 @@
   .say.coach{border-left-color:var(--green)}
   .say.coach .who{color:var(--green)}
   .say .step{font-size:11.5px;letter-spacing:.05em;color:var(--green)}
+  .cases .case.boss{grid-column:1/-1;border-color:rgba(255,107,107,.55);background:linear-gradient(135deg,rgba(255,107,107,.10),var(--panel) 60%)}
+  .cases .case.boss .no{color:var(--red)}
+  .cases .case.boss:hover{border-color:var(--red)}
+  .bossbadge{display:inline-block;font-weight:900;letter-spacing:.15em;color:#fff;background:var(--red);padding:2px 12px;border-radius:6px;margin:0 0 8px}
+  .ev{display:grid;gap:6px;margin:10px 0}
+  .ev label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;background:var(--panel2)}
+  .ev label:has(input:checked){border-color:var(--accent2);background:rgba(88,166,255,.08)}
+  .ev input{margin-top:3px;accent-color:var(--accent2)}
   /* ---------- case screen ---------- */
   #case{flex-direction:column;height:100vh}
   #gear{position:fixed;top:10px;right:12px;z-index:40;width:40px;height:40px;padding:0;font-size:20px;line-height:1;border-radius:50%;background:var(--panel2)}
@@ -386,12 +394,13 @@ const CASE_LIST=[
   {key:'c1',no:'사건 1 · 입문',title:'가짜 대표의 이메일',desc:'사기 이메일에 속아 보낸 돈이 여러 지갑으로 흩어졌다. 돈이 모이는 거래소를 찾아라.',go:()=>openCase('c1')},
   {key:'c2',no:'사건 2 · 중급',title:'체인을 넘는 자금',desc:'해커가 다른 블록체인으로 돈을 옮겼다. 끊긴 흔적을 "시간과 금액"으로 이어라.',go:()=>openCase('c2')},
   {key:'c3',no:'사건 3 · 고급',title:'콜드월렛 대탈취',desc:'거래소를 턴 해커가 돈을 쪼개고 믹서로 섞었다. 섞이지 않는 단서를 찾아라.',go:()=>openCase('c3')},
+  {key:'c4',no:'사건 4 · ☠ BOSS · 실화 각색',title:'11월 27일의 습격',desc:'국내 거래소에서 이더리움 342,000개가 사라졌다. 2019년 실제 사건을 각색한 최종 사건. 포인트는 빠듯하고, 힌트에도 대가가 따른다.',go:()=>openCase('c4')},
 ];
 function goTitle(){
   const list=$('caseList');list.innerHTML='';
   CASE_LIST.forEach((c,i)=>{
-    if(i===0||i===2){const g=document.createElement('div');g.className='grp';g.textContent=i===0?'① 먼저 익히기':'② 실전 사건';list.appendChild(g)}
-    const d=document.createElement('div');d.className='case'+(i<2?' wide':'');
+    if(i===0||i===2||i===5){const g=document.createElement('div');g.className='grp';g.textContent=i===0?'① 먼저 익히기':i===2?'② 실전 사건':'③ 최종 보스';list.appendChild(g)}
+    const d=document.createElement('div');d.className='case'+(i<2?' wide':'')+(c.key==='c4'?' boss':'');
     const done=save.get(c.key),run=save.get(c.key+'-run');
     let st='';
     if(run)st=`<div class="done" style="color:var(--accent)">▶ 진행 중${run.pts!==undefined?` · 남은 포인트 ${run.pts}`:` · ${run.step+1}/${TUT.length} 단계`}</div>`;
@@ -780,6 +789,95 @@ CASES.c3={
     real:'강의에서 다루는 실제 사례에서도 FBI는 믹서 거래의 거스름돈 패턴으로 이용자를 다시 묶어 냈고, 2025년 대형 거래소 해킹 때는 거래소 입금 단계의 실시간 추적으로 일부 자금을 즉시 동결했어요.',
   },
 };
+/* ---------- 사건 4 · BOSS: 2019년 국내 거래소 이더리움 탈취 사건(실화) 각색 ---------- */
+CASES.c4={
+  id:'c4',title:'사건 4 · BOSS · 11월 27일의 습격',unit:'ETH',chain:'ETH',maxPts:9,minFollows:5,hintCost:1,boss:true,
+  start:'T0',firstPulse:null,
+  unitOf:{BTC:'BTC',ETH:'ETH'},
+  addr:{
+    HW:{owner:'victim',known:'노을비트 핫월렛',chain:'ETH'},
+    H0:{owner:'suspect',known:'해커 주소',chain:'ETH'},
+    W1:{owner:'suspect',chain:'ETH'},W2:{owner:'suspect',chain:'ETH'},W3:{owner:'suspect',chain:'ETH'},W4:{owner:'suspect',chain:'ETH'},W5:{owner:'suspect',chain:'ETH'},
+    X1:{owner:'other',chain:'ETH'},
+    SWP:{owner:'swap',tag:'스왑나우 교환 사이트 (ETH 입금)',tagBy:'TS',chain:'ETH'},
+    OD1:{owner:'weakex',tag:'해외 거래소 A 입금 주소',tagBy:'TO1',chain:'ETH'},
+    OD2:{owner:'weakex',tag:'해외 거래소 B 입금 주소',tagBy:'TO2',chain:'ETH'},
+    SWB:{owner:'swap',known:'스왑나우 (BTC 지급 지갑)',chain:'BTC'},SWB2:{owner:'swap',known:'스왑나우 거스름돈',chain:'BTC'},
+    B1:{owner:'suspect',chain:'BTC'},B2:{owner:'suspect',chain:'BTC'},
+    SW:{owner:'exchange',tag:'알프스엑스 거래소 입금 주소 (스위스)',tagBy:'TSW',chain:'BTC'},
+    Q1:{owner:'other',chain:'BTC'},Q2:{owner:'other',chain:'BTC'},
+    SHW:{owner:'exchange',tag:'알프스엑스 핫월렛 (스위스)',tagBy:'TSW',chain:'BTC'},
+    MX:{owner:'mixsvc',tag:'믹서 서비스 입금 주소',tagBy:'TMX',chain:'BTC'},
+  },
+  tx:{
+    T0:{time:'11-27 13:06',col:0,row:0,chain:'ETH',in:[['HW',342000]],out:[['H0',342000]],
+        clue:'거래소의 <b>핫월렛</b>(인터넷에 연결된 지갑)에서 이더리움 <b>342,000 ETH</b>가 <b>단 한 번의 전송</b>으로 빠져나갔어요. 거래소 내부 시스템이 장악당한 흔적이에요.'},
+    TA:{time:'11-27 13:41',col:1,row:0,chain:'ETH',in:[['H0',342000]],out:[['W1',100000],['W2',95000],['W3',80000],['W4',47000],['W5',20000]],
+        clue:'훔친 돈을 <b>새 지갑 5개</b>로 나눴어요(레이어링). 다섯 갈래 중 어디로 가야 돈을 되찾을 수 있을지 골라야 해요. 분석 포인트가 빠듯하니 신중하게!',
+        say:'이번 상대는 국가 배후 해킹 조직이야. 수법이 노련해.<br>다섯 갈래로 나눴어. <b>포인트가 9밖에 없으니</b> 다 따라갈 순 없어. 막다른 길에 쓰면 끝이야. 금액과 단서를 보고 신중하게 골라!'},
+    TS:{time:'11-27 15:20',col:2,row:0,chain:'ETH',in:[['W1',100000],['X1',3000]],out:[['SWP',103000]],
+        clue:'이더리움을 비트코인으로 바꿔 주는 <b>교환 사이트</b>에 입금했어요. 이 사이트는 <b>시세보다 2.5% 싸게</b> 바꿔 줘요. 해커 조직이 직접 만든 세탁용 사이트로 의심돼요.',
+        say:'수상한 교환 사이트야. 시세보다 <b>2.5%나 싸게</b> 바꿔 준다는 건, 돈세탁용으로 만든 사이트라는 뜻이지.<br>이더리움이 비트코인으로 바뀌면서 장부가 끊겼어. <b>교환 사이트 주소를 따라가서</b> 비트코인 쪽 지급 내역을 계산으로 찾아내!'},
+    TO1:{time:'11-27 16:02',col:2,row:1,chain:'ETH',in:[['W2',95000]],out:[['OD1',95000]],
+        clue:'<b>해외 거래소 A</b>로 바로 입금했어요. 그런데 이 거래소는 이메일만으로 가입할 수 있어 <b>실명 확인(KYC)이 허술</b>해요.',
+        say:'해외 거래소 A네. 문제는 이곳이 <b>이메일만으로 가입</b>되는 곳이라는 거야. 실명 정보가 없으니 KYC를 요청해도 헛수고야.<br>다른 갈래를 찾아보자.'},
+    TO2:{time:'11-27 16:30',col:2,row:2,chain:'ETH',in:[['W3',80000]],out:[['OD2',80000]],
+        clue:'<b>해외 거래소 B</b>로 입금했어요. 이곳은 수사 협조 요청에 응한 적이 없는 거래소예요.',
+        say:'해외 거래소 B는 <b>수사 협조를 거부</b>해 온 곳이야. 여기도 막다른 길이야.'},
+    TPAY:{time:'11-27 15:58',col:3,row:0,chain:'BTC',in:[['SWB',2600]],out:[['B1',1950],['SWB2',649.9999]],
+        clue:'교환 사이트가 비트코인으로 지급한 거래예요. 100,000 ETH × 0.02 × 0.975 = <b>1,950 BTC</b>. 2.5% 할인 환율과 정확히 맞아요.',
+        say:'정확해! <b>1,950 BTC</b>, 2.5% 할인 환율 계산과 딱 맞아. 이제 비트코인 장부에서 해커를 쫓는다.<br>이 지갑도 🚩 표시하고 계속 따라가!'},
+    TB2:{time:'11-28 02:14',col:4,row:0,chain:'BTC',in:[['B1',1950]],out:[['B2',1945.1999],['SW',4.8]],
+        clue:'큰 덩어리에서 <b>4.8 BTC만 떼어</b> 처음 보는 주소로 보냈어요(필 체인). 나머지 1,945 BTC는 새 주소로 넘어갔어요.',
+        say:'필 체인이다. 큰 덩어리와 작은 조각으로 갈렸어.<br>사건 3에선 큰 덩어리를 쫓았지? 하지만 이번엔 <b>어느 쪽이 "현금화 창구"로 가는지</b> 생각해 봐. 큰 돈은 또 숨기려 하겠지만, 떼어낸 돈은 <b>바로 쓰려고</b> 보내는 경우가 많아.'},
+    TSW:{time:'11-28 03:40',col:5,row:0,chain:'BTC',in:[['SW',4.8],['Q1',0.35],['Q2',2.1]],out:[['SHW',7.2499]],
+        clue:'4.8 BTC를 받은 주소가 다른 고객 입금과 함께 <b>스위스 거래소 핫월렛</b>으로 들어갔어요. 즉 그 주소는 <b>스위스 거래소의 고객 입금 주소</b>예요.',
+        say:'잡았다! 떼어낸 4.8 BTC가 <b>스위스의 정식 거래소</b>로 들어갔어. 여긴 실명 확인을 제대로 하는 곳이야.<br>입금 주소에 <b>KYC 요청</b>을 해. 해외 거래소라서 <b>증거를 갖춰 국제 공조</b>를 해야 해!'},
+    TMX:{time:'11-28 04:05',col:5,row:1,chain:'BTC',in:[['B2',1945.1999]],out:[['MX',1945.1998]],
+        clue:'큰 덩어리는 <b>믹서 서비스</b>로 들어갔어요. 섞인 뒤로는 이번 수사 범위에서 추적이 어려워요.',
+        say:'큰 덩어리는 믹서로 들어갔어. 이건 장기 추적 과제로 넘기자. <b>지금 당장 붙잡을 수 있는 돈</b>은 다른 쪽이야.'},
+  },
+  links:[{from:['TS','SWP'],to:['TPAY','SWB'],label:'ETH → BTC 교환'}],
+  special:{
+    SWP:k=>swapPuzzle(),
+    W4:k=>{say('이 지갑의 돈은 아직 움직이지 않았어. 거래소에 <b>지급 정지(블랙리스트) 요청</b>을 걸어 두고, 움직이는 돈부터 쫓자.');return true},
+    W5:k=>{say('여기도 아직 그대로야. 움직이지 않는 돈에 포인트를 쓸 필요는 없어.');return true},
+  },
+  suspects:['H0','W1','W2','W3','W4','W5','B1','B2'],
+  win:{addr:'SW',needs:'TSW'},
+  finale:()=>evidencePuzzle(),
+  goals:[
+    {t:'해커 주소의 돈을 따라가기',d:G=>G.revealed.includes('TA')},
+    {t:'다섯 갈래 중 되찾을 수 있는 길 찾기',d:G=>G.revealed.includes('TS')},
+    {t:'교환 사이트의 비트코인 지급 찾기',d:G=>G.revealed.includes('TPAY')},
+    {t:'정식 거래소로 가는 돈 찾기',d:G=>G.revealed.includes('TSW')},
+    {t:'증거를 갖춰 국제 공조 요청',d:G=>G.over},
+  ],
+  brief:`<p class="bossbadge">☠ BOSS</p>
+    <p>11월 27일 오후, 국내 거래소 <b>노을비트</b>(가상)의 핫월렛에서 이더리움 <b>342,000 ETH</b>가 한 번에 빠져나갔어. 당시 시세로 약 580억 원이야.</p>
+    <p>이 사건은 <b>2019년 실제로 일어난 국내 거래소 해킹 사건</b>을 각색했어. 범인은 국가 배후 해킹 조직이야.</p>
+    <p><b>⚠ 보스 규칙</b><br>· 분석 포인트가 <b>9</b>뿐이야. 막다른 길에 쓰면 해결이 불가능할 수도 있어.<br>· <b>💡 힌트를 볼 때마다 포인트 1</b>이 줄어.<br>· 마지막엔 해외 거래소에 <b>증거를 제출</b>해야 해.</p>`,
+  hints:[
+    [G=>!G.revealed.includes('TA'),'빨간 <b>해커 주소</b>를 따라가세요.'],
+    [G=>!G.revealed.includes('TS'),'다섯 지갑의 행선지는 다 달라요. 해외 거래소 중엔 <b>실명 확인이 허술한 곳</b>이 많아요. 가장 큰 돈(<b>100,000 ETH</b>)부터 따라가 보세요.'],
+    [G=>!G.revealed.includes('TPAY'),'<b>교환 사이트 주소</b>를 따라가세요. 100,000 ETH × 시세 0.02 × (1 − 0.025) = ?'],
+    [G=>!G.revealed.includes('TB2'),'1,950 BTC를 받은 지갑을 따라가세요.'],
+    [G=>!G.revealed.includes('TSW'),'큰 덩어리(1,945 BTC)가 아니라 <b>떼어낸 4.8 BTC</b>를 따라가세요. 현금화하려는 돈이에요.'],
+    [G=>true,'4.8 BTC를 받은 <b>스위스 거래소 입금 주소</b>에 KYC를 요청하세요.'],
+  ],
+  ending:{
+    title:'해외로 빠져나간 탈취 자금의 일부를 되찾았습니다',
+    result:G=>`스위스 수사 당국이 증거를 받아들여, 알프스엑스 거래소의 4.8 BTC가 노을비트 탈취 자금임을 인정하고 동결·반환 절차에 들어갔습니다.`+(G.suspects.has('W4')&&G.suspects.has('W5')?' 아직 움직이지 않은 지갑 2곳도 범인 지갑으로 등록해 지급 정지를 요청했습니다.':''),
+    learned:[
+      ['갈림길 판단','모든 갈래를 쫓을 수는 없어요. 실명 확인이 허술한 거래소보다 되찾을 가능성이 높은 길을 골랐어요.'],
+      ['교환 환율 계산','ETH를 BTC로 바꿔도 "시세 × (1 − 할인율)" 계산으로 끊긴 장부를 이었어요.'],
+      ['현금화 창구 찾기','큰 덩어리는 다시 숨지만, 떼어낸 돈은 정식 거래소로 들어가 현금화되기 쉬워요.'],
+      ['국제 공조와 증거','해외 거래소의 자산을 되찾으려면 거래 흐름을 하나하나 증명하는 증거가 필요해요.'],
+    ],
+    real:'<b>실제 사건</b> · 2019년 11월 27일 국내 최대 거래소 업비트에서 이더리움 34만 2천 개(당시 약 580억 원)가 탈취됐어요. 경찰청은 2024년 11월, FBI 공조와 북한 IP 주소, 자금 흐름, 북한 말 "헐한 일" 사용 흔적 등을 근거로 북한 해킹 조직 라자루스·안다리엘의 소행이라고 발표했어요. 탈취 자산의 57%는 공격자가 만든 것으로 추정되는 교환 사이트 3곳에서 시세보다 2.5% 싸게 비트코인으로 바뀌었고, 나머지는 해외 51개 거래소로 흩어졌어요. 경찰은 스위스 거래소에 보관된 비트코인이 탈취 자금이라는 것을 스위스 검찰에 증명해, 4년 가까운 공조 끝에 2024년 10월 4.8 BTC를 되찾아 거래소에 돌려줬어요.',
+  },
+};
+
 // 거래 해시·주소 생성, 주소 → 다음 거래 인덱스
 for(const C of Object.values(CASES)){
   for(const [k,a] of Object.entries(C.addr))a.addr=chainAddr(C.id+'-'+k,a.chain||C.chain);
@@ -792,6 +890,7 @@ for(const C of Object.values(CASES)){
    사건 엔진
    ========================================================= */
 let G,CUR; // 게임 상태, 현재 사건
+const unitFor=tid=>{const ch=txChain(CUR.tx[tid]);return CUR.unitOf?CUR.unitOf[ch]:CUR.unit};
 const fmtAmt=(v,unit)=>unit==='BTC'?btc(v):v.toLocaleString('en-US',{maximumFractionDigits:2})+' '+unit;
 function openCase(id){
   const r=save.get(id+'-run');
@@ -906,7 +1005,7 @@ function rowHtml([a,v,n],tid,side){
   const isSel=G.sel.type==='addr'&&G.sel.id===a;
   const pulse=CUR.firstPulse===a&&G.follows===0&&side==='out';
   const name=o==='mix'?`믹싱 출력 × ${n}`:dispName(a);
-  const val=n?`${fmtAmt(v,CUR.unit)}씩`:fmtAmt(v,CUR.unit);
+  const U=unitFor(tid);const val=n?`${fmtAmt(v,U)}씩`:fmtAmt(v,U);
   return `<div class="row ${isSel?'sel':''} ${pulse?'pulse':''} ${o==='mix'?'grp':''}" data-a="${a}" data-tx="${tid}" data-side="${side}">
     <div><div class="nm">${kn&&o!=='mix'?'':name}${kn&&o!=='mix'?`<span class="tags">${tags.shift()}</span>`:''}</div>
     <div class="a">${o==='mix'?'누구 것인지 구분할 수 없음':short(CUR.addr[a].addr)}</div>${tags.length?`<div class="tags">${tags.join('')}</div>`:''}</div>
@@ -962,7 +1061,7 @@ function renderInsp(){
   if(G.sel.type==='tx'){
     const t=CUR.tx[G.sel.id];const sum=a=>a.reduce((s,[,v,n])=>s+v*(n||1),0);
     box.innerHTML=`<h3>거래 상세</h3>
-      <div class="kv"><div>체인</div><div>${txChain(t)}</div><div>시각</div><div>2026-${t.time}</div><div>입력</div><div>${t.in.length}개 · ${fmtAmt(sum(t.in),CUR.unit)}</div><div>출력</div><div>${t.out.length}개 · ${fmtAmt(sum(t.out),CUR.unit)}</div></div>
+      <div class="kv"><div>체인</div><div>${txChain(t)}</div><div>시각</div><div>2026-${t.time}</div><div>입력</div><div>${t.in.length}개 · ${fmtAmt(sum(t.in),unitFor(G.sel.id))}</div><div>출력</div><div>${t.out.length}개 · ${fmtAmt(sum(t.out),unitFor(G.sel.id))}</div></div>
       <div class="clue"><b>🔍 분석 단서</b><br>${t.clue}</div>
       <div class="full">거래 해시 ${t.hash}</div>
       <p class="tip">카드 속 <b>주소(지갑)</b>를 클릭하면 그 돈을 따라가거나 표시할 수 있어요.</p>`;
@@ -1111,7 +1210,7 @@ function reveal(next,fromKey){
   G.pts--;G.follows++;G.revealed.push(next);G.fresh=next;G.sel={type:'tx',id:next};
   assignAliases(next);
   const t=CUR.tx[next];
-  const isEx=t.out.some(([a])=>CUR.addr[a].owner==='exchange'),dead=['TP','TO','TU'].includes(next);
+  const isEx=t.out.some(([a])=>CUR.addr[a].owner==='exchange'),dead=['TP','TO','TU','TO1','TO2','TMX'].includes(next);
   sfx(isEx?'found':dead?'dead':'reveal');
   addLog(`<b>${dispName(fromKey)}</b> 따라가기 → 새 거래 발견`);
   render();focusTx(next);
@@ -1119,12 +1218,15 @@ function reveal(next,fromKey){
   if(G.pts===0&&!G.revealed.includes(CUR.win.needs))setTimeout(()=>toast('분석 포인트를 모두 썼어요. 이미 연 거래에서 단서를 찾아보세요.','bad'),900);
 }
 function kyc(k){
-  if(k===CUR.win.addr&&G.revealed.includes(CUR.win.needs)){win();return}
+  if(k===CUR.win.addr&&G.revealed.includes(CUR.win.needs)){CUR.finale?CUR.finale():win();return}
   const o=CUR.addr[k].owner;let msg;
   if(k===CUR.win.addr)msg='근거 부족: 이 주소가 거래소 것이라는 증거가 아직 없어요. 돈이 이후 어디로 가는지 확인해 보세요.';
   else if(o==='exchange')msg='거래소 답변: "핫월렛은 모든 고객 돈이 섞인 공용 금고라 누구 돈인지 알 수 없습니다. <b>고객별 입금 주소</b>를 알려 주세요."';
   else if(o==='merchant')msg='업체 답변: "저희는 거래소가 아니라서 결제한 사람의 실명 정보가 없습니다."';
   else if(o==='bridge')msg='브릿지 답변: "저희는 자동으로 돌아가는 서비스라 이용자 신원 정보를 받지 않습니다."';
+  else if(o==='swap')msg='교환 사이트는 해커 조직이 직접 만든 곳으로 의심돼요. 협조를 기대할 수 없어요.';
+  else if(o==='weakex')msg=k==='OD1'?'해외 거래소 A 답변: "저희는 이메일만으로 가입해서 고객 실명 정보가 없습니다."':'해외 거래소 B는 수사 협조 요청에 응답하지 않았어요.';
+  else if(o==='mixsvc')msg='믹서 서비스는 이용자 정보를 남기지 않아요.';
   else if(o==='otc')msg='해외 OTC 업체는 우리나라 수사 관할 밖이라 바로 요청할 수 없어요. 국제 공조가 필요해요.';
   else msg='이 주소는 거래소 소유로 확인되지 않아 KYC를 요청할 곳이 없어요.';
   G.wrongKyc++;G.pts=Math.max(0,G.pts-2);sfx('error');
@@ -1165,6 +1267,61 @@ function bridgePuzzle(){
   return true;
 }
 
+/* ---------- 사건 4 전용: 교환 사이트 환율 계산 퍼즐 ---------- */
+function swapPuzzle(){
+  if(G.revealed.includes('TPAY')){focusTx('TPAY');return true}
+  const rows=[
+    ['a','15:12',chainAddr('c4-pz-a','BTC'),1950,'해커 입금(15:20)보다 <b>먼저</b> 나간 돈이에요.'],
+    ['b','15:58',CUR.addr.B1.addr,1950,null],
+    ['c','16:03',chainAddr('c4-pz-c','BTC'),2000,'할인 없이 시세(0.02) 그대로 계산한 금액이에요. 이 사이트는 <b>2.5% 싸게</b> 바꿔 줘요.'],
+    ['d','16:10',chainAddr('c4-pz-d','BTC'),1900,'5% 할인한 금액이에요. 할인율은 2.5%예요.'],
+    ['e','16:21',chainAddr('c4-pz-e','BTC'),58.5,'다른 이용자(3,000 ETH 입금)의 지급이에요. 3,000 × 0.02 × 0.975 = 58.5.'],
+  ];
+  modal(`<div class="speaker">교환 사이트 지급 내역 대조</div><h2>비트코인 쪽에서 해커 돈 찾기</h2>
+    <div class="pz-info"><div><span>해커 입금</span><b>15:20 · 100,000 ETH</b></div><div><span>당시 시세</span><b>1 ETH = 0.02 BTC</b></div><div><span>사이트 할인</span><b>2.5%</b></div></div>
+    <p style="font-size:14px">교환 사이트가 비트코인으로 지급한 내역이에요. <b>해커에게 간 지급</b>을 골라 주세요. 계산식: 입금액 × 시세 × (1 − 할인율). (오답 시 −1 포인트)</p>
+    <div class="pz" id="pz">${rows.map(r=>`<button data-k="${r[0]}"><span class="mono">${r[1]}</span><span class="mono pa">${short(r[2])}</span><span class="mono pv">${r[3].toLocaleString('en-US')} BTC</span></button>`).join('')}</div>
+    <div class="feedback" id="pzfb"></div>`,[{label:'닫기'}]);
+  $('pz').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const r=rows.find(x=>x[0]===b.dataset.k),fb=$('pzfb');
+    if(!r[4]){
+      b.classList.add('right');sfx('right');
+      fb.className='feedback show ok';fb.innerHTML='정답! 100,000 × 0.02 × 0.975 = <b>1,950 BTC</b>, 입금 38분 뒤 지급됐어요.';
+      $('pz').querySelectorAll('button').forEach(x=>x.disabled=true);
+      setTimeout(()=>{$('modalBg').classList.remove('show');reveal('TPAY','SWP')},1100);
+    }else{
+      if(b.classList.contains('wrong'))return;
+      b.classList.add('wrong');sfx('wrong');G.pts=Math.max(0,G.pts-1);renderPips();saveCase();
+      fb.className='feedback show no';fb.innerHTML=r[4]+' <b>(−1 포인트)</b>';
+    }
+  });
+  return true;
+}
+/* ---------- 사건 4 전용: 국제 공조 증거 제출 ---------- */
+function evidencePuzzle(){
+  const opts=[
+    ['a',true,'해킹 거래 → 다섯 갈래 분산 → 교환 사이트 입금으로 이어지는 이더리움 거래 기록'],
+    ['d',false,'해커 지갑 주소의 생김새가 특정 국가 스타일임'],
+    ['b',true,'교환 사이트의 1,950 BTC 지급이 "입금액 × 시세 × 0.975" 계산과 정확히 일치함'],
+    ['e',false,'사건 이후 비트코인 가격이 크게 올랐음'],
+    ['c',true,'4.8 BTC가 해커의 1,950 BTC 덩어리에서 떼어낸 출력이라는 거래 기록'],
+    ['f',false,'해외 거래소 A도 같은 날 큰 입금을 받았음'],
+  ];
+  modal(`<div class="speaker">국제 형사사법 공조</div><h2>스위스 수사 당국에 증거 제출</h2>
+    <p style="font-size:14px">스위스 거래소의 4.8 BTC가 <b>노을비트에서 털린 돈</b>이라는 걸 증명해야 해요. 증명에 필요한 증거를 <b>모두</b> 고르세요. 증거가 빠지거나 엉뚱한 자료를 내면 반려돼요. (반려 시 −1 포인트)</p>
+    <div class="ev" id="ev">${opts.map(o=>`<label><input type="checkbox" value="${o[0]}"><span>${o[2]}</span></label>`).join('')}</div>
+    <div class="feedback" id="evfb"></div>`,
+    [{label:'취소'},{label:'증거 제출',primary:true,onClick:()=>{
+      const picked=[...document.querySelectorAll('#ev input:checked')].map(x=>x.value);
+      const need=opts.filter(o=>o[1]).map(o=>o[0]);
+      const ok=need.every(k=>picked.includes(k))&&picked.every(k=>need.includes(k));
+      if(ok){addLog('📨 국제 공조 증거 제출 → 승인');win();return}
+      G.pts=Math.max(0,G.pts-1);sfx('error');addLog('📨 증거 제출 반려 (−1 포인트)');render();
+      const miss=need.filter(k=>!picked.includes(k)).length,extra=picked.filter(k=>!need.includes(k)).length;
+      toast(`스위스 당국: "필요한 증거 ${miss}개 누락, 관련 없는 자료 ${extra}개 포함으로 반려합니다." 다시 제출하세요. <b>(−1 포인트)</b>`,'bad');
+    }}]);
+}
+
 /* =========================================================
    엔딩
    ========================================================= */
@@ -1181,7 +1338,7 @@ function win(){
   const grade=r>=0.95?'S':r>=0.8?'A':r>=0.6?'B':'C';
   const prev=save.get(CUR.id);if(!prev||'SABC'.indexOf(grade)<'SABC'.indexOf(prev.grade))save.set(CUR.id,{grade});
   const E=CUR.ending;
-  const nextCase={c0:'c1',c1:'c2',c2:'c3'}[CUR.id];
+  const nextCase={c0:'c1',c1:'c2',c2:'c3',c3:'c4'}[CUR.id];
   const courseUrl='https://www.kmooc.kr/view/search/'+encodeURIComponent('가상자산 추적과 분석');
   const gradeMsg={S:'완벽한 수사! 베테랑 분석관이네요.',A:'훌륭해요! 조금만 더 정확하면 S등급.',B:'사건은 해결! 범인 지갑 표시와 포인트 절약에 신경 써 보세요.',C:'해결은 했지만 헤맨 흔적이 많아요. 재수사로 등급을 올려 보세요.'}[grade];
   $('report').innerHTML=`
@@ -1214,6 +1371,11 @@ function win(){
 /* ---------- 힌트 ---------- */
 function showHint(){
   const h=CUR.hints.find(([c])=>c(G))[1];
+  if(CUR.hintCost&&G.pts>0){
+    modal(`<h2>☠ 보스 규칙</h2><p>이 사건에서는 힌트를 보면 <b>분석 포인트 ${CUR.hintCost}</b>이 줄어요. (지금 ${G.pts}포인트)</p><p>그래도 볼까요?</p>`,
+      [{label:'취소'},{label:'힌트 보기 (−1)',primary:true,onClick:()=>{G.pts-=CUR.hintCost;addLog('💡 힌트 사용 (−1 포인트)');render();say(h,'선배 분석관의 힌트','hint')}}]);
+    return;
+  }
   say(h,'선배 분석관의 힌트','hint');
 }
 
