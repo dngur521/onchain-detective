@@ -515,6 +515,26 @@
     .learned li{grid-template-columns:1fr;gap:2px}
     #gear{top:10px;right:10px}
   }
+
+  /* ---------- 저사양 모드 (LDM): 배경 애니메이션·유리 블러·전환 효과 끄기 ---------- */
+  [data-ldm="1"] .aurora,[data-ldm="1"] .ledger{display:none}
+  [data-ldm="1"] body{background:linear-gradient(160deg,#121b5e 0%,#2a1256 55%,#073b3b 100%) fixed}
+  [data-ldm="1"][data-theme="light"] body{background:linear-gradient(160deg,#dfe5ff 0%,#f1e2ff 55%,#d9f7f2 100%) fixed}
+  [data-ldm="1"] *,[data-ldm="1"] *::before,[data-ldm="1"] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    animation:none!important;transition:none!important}
+  [data-ldm="1"] .case,[data-ldm="1"] .modal,[data-ldm="1"] .tx,[data-ldm="1"] .side,[data-ldm="1"] .topbar,[data-ldm="1"] .zoombar,
+  [data-ldm="1"] .say,[data-ldm="1"] .sayopen,[data-ldm="1"] .report,[data-ldm="1"] .tut-text,[data-ldm="1"] #gear,[data-ldm="1"] .toast,
+  [data-ldm="1"] .boardhelp,[data-ldm="1"] .hero,[data-ldm="1"] .modal-bg{background:#1b2257;box-shadow:none}
+  [data-ldm="1"] .modal-bg{background:rgba(5,8,30,.6)}
+  [data-ldm="1"][data-theme="light"] .case,[data-ldm="1"][data-theme="light"] .modal,[data-ldm="1"][data-theme="light"] .tx,
+  [data-ldm="1"][data-theme="light"] .side,[data-ldm="1"][data-theme="light"] .topbar,[data-ldm="1"][data-theme="light"] .zoombar,
+  [data-ldm="1"][data-theme="light"] .say,[data-ldm="1"][data-theme="light"] .sayopen,[data-ldm="1"][data-theme="light"] .report,
+  [data-ldm="1"][data-theme="light"] .tut-text,[data-ldm="1"][data-theme="light"] #gear,[data-ldm="1"][data-theme="light"] .toast,
+  [data-ldm="1"][data-theme="light"] .boardhelp,[data-ldm="1"][data-theme="light"] .hero{background:#ffffff}
+  [data-ldm="1"][data-theme="light"] .modal-bg{background:rgba(80,90,150,.3)}
+  [data-ldm="1"] .hero::after{display:none}
+  [data-ldm="1"] button{box-shadow:none}
+  [data-ldm="1"] .row.pulse,[data-ldm="1"] .cmhl{box-shadow:0 0 0 4px rgba(73,230,214,.35)}
 </style>
 </head>
 <body>
@@ -616,6 +636,8 @@ const save={get(k){try{return JSON.parse(localStorage.getItem('ocd-'+k))}catch(e
 function setTheme(t){document.documentElement.dataset.theme=t;save.set('theme',t);
   if(typeof G!=='undefined'&&G&&document.getElementById('case').classList.contains('active'))drawEdges()}
 document.documentElement.dataset.theme=save.get('theme')||'dark';
+document.documentElement.dataset.ldm=save.get('ldm')?'1':'0';
+function setLdm(on){document.documentElement.dataset.ldm=on?'1':'0';save.set('ldm',!!on);if(typeof G!=='undefined'&&G&&$('case').classList.contains('active'))requestAnimationFrame(drawEdges)}
 
 /* =========================================================
    타이틀
@@ -1770,12 +1792,16 @@ function openSettings(){
   modal(`<h2>⚙ 설정</h2>
     <div class="set-row"><div><div class="name">화면 테마</div><div class="vol">눈이 편한 쪽을 골라 주세요</div></div>
       <div class="seg" id="themeSeg"><button data-t="dark">🌙 다크</button><button data-t="light">☀️ 라이트</button></div></div>
+    <div class="set-row"><div><div class="name">저사양 모드 (LDM)</div><div class="vol">배경 애니메이션과 유리 효과를 꺼서 가볍게 돌아가요</div></div>
+      <button class="switch" id="ldmSw" aria-label="저사양 모드 켜기/끄기"></button></div>
     ${row('bgm','배경음악')}${row('sfx','효과음')}
     <p style="color:var(--muted);font-size:12px;margin-top:10px">배경음악과 효과음은 외부 파일 없이 브라우저에서 실시간으로 만들어집니다. 설정은 이 브라우저에 저장돼요.</p>`,
     [{label:'닫기',primary:true}]);
   const segSync=()=>$('themeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===document.documentElement.dataset.theme));
   $('themeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{setTheme(b.dataset.t);segSync()});
   segSync();
+  const ldmSync=()=>$('ldmSw').classList.toggle('on',document.documentElement.dataset.ldm==='1');ldmSync();
+  $('ldmSw').onclick=()=>{setLdm(document.documentElement.dataset.ldm!=='1');ldmSync()};
   ['bgm','sfx'].forEach(k=>{
     const sw=$(k+'Sw'),vol=$(k+'Vol'),lbl=$(k+'Lbl');
     const sync=()=>{sw.classList.toggle('on',SND[k+'On']);vol.value=Math.round(SND[k+'Vol']*100);vol.disabled=!SND[k+'On'];
