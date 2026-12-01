@@ -670,6 +670,8 @@
   .savetbl th{color:var(--muted);font-weight:600}
   .savetbl td:last-child{font-family:var(--mono)}
   [data-ldm="1"] .hero{background:none;border:none;box-shadow:none}
+  .bcap{font-size:12.5px;color:var(--muted);margin:-28px 0 34px}
+  .allclear{border-left:3px solid var(--green);background:var(--card2);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -682,7 +684,7 @@
   <h1>온체인 수사대<span>해커의 지갑을 쫓아라</span></h1>
   <div class="sub">블록체인은 익명이 아니라 <b>가명</b>이다. 모든 돈의 흐름은 기록에 남는다.</div>
   </div>
-  <div class="rank" id="rank"></div><div class="badges" id="badges"></div>
+  <div class="rank" id="rank"></div><div class="badges" id="badges"></div><p class="bcap">사건을 해결할 때마다 그 사건에서 익힌 수사 기법 배지가 열려요.</p>
   <div class="cases" id="caseList"></div>
   <div class="foot">처음이라면 <b>기초 개념 → 사건 0 · 튜토리얼</b> 순서로 시작하세요. 실전 사건은 어느 것부터 해도 괜찮아요.<br>※ 게임에 등장하는 주소·거래·기업명은 모두 가상이며, 실제 수사 사례를 단순화해 재구성했습니다.</div>
 </section>
@@ -1143,7 +1145,7 @@ CASES.c3={
          out:[['MIX',8,7],['CU3',1.05],['Z',2.4997],['CU1',1.3],['CU2',0.8]],
         clue:'<b>믹서(CoinJoin)</b> 거래예요. 4명의 돈을 섞어 <b>똑같은 8 BTC짜리</b> 출력 7개로 바꿨어요. 8 BTC 출력은 누구 것인지 구분할 수 없어요.<br>하지만 각자 <b>8의 배수로 떨어지지 않는 나머지(거스름돈)</b>는 섞이지 않고 따로 돌아가요. 각 입력에서 8의 배수를 빼 보세요.',
         say:'<b>믹서</b>에 들어갔어! 여러 사람 돈을 섞어서 똑같은 8 BTC 조각으로 만들어 누가 누군지 모르게 하는 거야.<br>하지만 믹서도 <b>거스름돈은 못 숨겨.</b> 해커는 26.4998 BTC를 넣었어. 8 BTC 조각 몇 개를 받고 남은 거스름돈이 얼마일지 계산해 봐!'},
-    TU:{time:'12-15 04:02',col:4,row:2,in:[['CU1',1.3]],out:[['SH',1.3]],
+    TU:{time:'12-15 04:02',col:4,row:2,in:[['CU1',1.3]],out:[['SH',1.2999]],
         clue:'평범한 온라인 상점 결제예요. 믹서는 <b>프라이버시를 지키려는 일반 사용자</b>도 써요. 이건 다른 참가자의 거스름돈이었어요.',
         say:'이건 다른 참가자의 거스름돈이었네. 9.3 − 8 = 1.3이니까. <b>해커가 넣은 26.4998</b>에서 계산해 봐.'},
     TZ:{time:'12-15 05:18',col:4,row:1,in:[['Z',2.4997]],out:[['D3',2.4996]],
@@ -1185,7 +1187,7 @@ CASES.c3={
 };
 /* ---------- 사건 4 · BOSS: 2019년 국내 거래소 이더리움 탈취 사건(실화) 각색 ---------- */
 CASES.c4={
-  id:'c4',title:'사건 4 · BOSS · 11월 27일의 습격',unit:'ETH',chain:'ETH',maxPts:9,minFollows:5,hintCost:1,boss:true,
+  id:'c4',title:'사건 4 · 11월 27일의 습격',unit:'ETH',chain:'ETH',maxPts:9,minFollows:5,hintCost:1,boss:true,
   start:'T0',firstPulse:null,
   unitOf:{BTC:'BTC',ETH:'ETH'},
   addr:{
@@ -1326,7 +1328,7 @@ function startCase(id){
   CUR=CASES[id];save.set(id+'-run',null);G=newState();
   assignAliases(CUR.start);
   enterCaseScreen();
-  addLog('사건 접수 · '+CUR.title.split('·')[1].trim());
+  addLog('사건 접수: '+CUR.title.split(' · ').slice(1).join(' '));
   render();
   VIEW.x=20;VIEW.y=48;VIEW.z=1;VIEW.fit=false;applyView(false);
   showBrief(true);
@@ -1644,7 +1646,7 @@ function reveal(next,fromKey){
   addLog(`<b>${dispName(fromKey)}</b> 따라가기 → 새 거래 발견`);
   render();focusTx(next);
   if(t.say&&!G.seen.has(next)){G.seen.add(next);setTimeout(()=>say(t.say),450)}
-  if(G.pts===0&&!G.revealed.includes(CUR.win.needs))setTimeout(()=>toast('분석 포인트를 모두 썼어요. 이미 연 거래에서 단서를 찾아보세요.','bad'),900);
+  if(G.pts===0&&!G.revealed.includes(CUR.win.needs))setTimeout(()=>say('분석 포인트를 모두 썼어. 이미 연 거래만으로는 거래소까지 가기 어려워 보여.<br>위쪽 <b>재수사</b>로 처음부터 다시 도전해 보자. 이번엔 막다른 길을 피해서!'),900);
 }
 function kyc(k){
   if(k===CUR.win.addr&&G.revealed.includes(CUR.win.needs)){CUR.finale?CUR.finale():win();return}
@@ -1773,6 +1775,7 @@ function win(){
   const gradeMsg={S:'완벽한 수사! 베테랑 분석관이네요.',A:'훌륭해요! 조금만 더 정확하면 S등급.',B:'사건은 해결! 범인 지갑 표시와 포인트 절약에 신경 써 보세요.',C:'해결은 했지만 헤맨 흔적이 많아요. 재수사로 등급을 올려 보세요.'}[grade];
   $('report').innerHTML=`
     <div class="stamp">사건 종결</div>
+    ${Object.keys(BADGES).every(k=>save.get(k))?`<div class="allclear"><b>모든 사건 해결!</b> 수사관 등급 <b>${rankName(5)}</b>에 올랐어요. 강좌에서 실제 수사 기법을 더 깊이 배워 보세요.</div>`:''}
     ${BADGES[CUR.id]?`<div class="newbadge"><i>${BADGES[CUR.id][0]}</i><div><b>${firstClear?'새 배지':'보유 배지'}: ${BADGES[CUR.id][1]}</b><br><span style="font-size:12.5px;color:var(--muted)">수사관 등급: ${rankName(Object.keys(BADGES).filter(k=>save.get(k)).length)}</span></div></div>`:''}
     <h2 style="margin:0 0 4px">${CUR.title}</h2>
     <p style="margin:0 0 6px;font-weight:700">${E.title}</p>
