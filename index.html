@@ -322,7 +322,7 @@
     --text:#F2F4FF; --muted:#A9B0D6; --accent:#49E6D6; --accent2:#9DB4FF;
     --red:#FF6F91; --green:#62E8A6; --purple:#C9A2FF;
     --on-accent:#032623; --glass:rgba(22,26,64,.55); --hero:transparent;
-    --abyss:#070B26;
+    --abyss:#0B0F1E;
     --g-fill:linear-gradient(140deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.06) 45%,rgba(255,255,255,.03) 100%);
     --g-edge:rgba(255,255,255,.22);
     --g-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.06),0 18px 50px -12px rgba(2,4,24,.6);
@@ -335,12 +335,15 @@
     --text:#141838; --muted:#5A6290; --accent:#0FAE9F; --accent2:#3F5BE0;
     --red:#E0416A; --green:#1E9E62; --purple:#7A48D8;
     --on-accent:#FFFFFF; --glass:rgba(255,255,255,.72);
-    --abyss:#E9EDFF;
+    --abyss:#EEF1F7;
     --g-fill:linear-gradient(140deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.48) 50%,rgba(255,255,255,.36) 100%);
     --g-edge:rgba(255,255,255,.9);
     --g-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(120,130,200,.12),0 18px 44px -14px rgba(40,50,120,.28);
   }
   html,body{background:var(--abyss)}
+  body{background:radial-gradient(120% 70% at 50% -10%,#17204a 0%,var(--abyss) 60%) fixed}
+  [data-theme="light"] body{background:radial-gradient(120% 70% at 50% -10%,#ffffff 0%,var(--abyss) 60%) fixed}
+  .aurora{display:none}
   body{font-family:var(--sans);letter-spacing:-.01em}
 
   /* ---------- 배경: 오로라 + 장부 ---------- */
@@ -419,7 +422,7 @@
   .case h3{font-size:20px;font-weight:800;letter-spacing:-.03em;margin:8px 0 6px}
   .case p{font-size:14px;line-height:1.55}
   .case .done{font-weight:700}
-  .cases .case.boss{padding:28px 30px;background:linear-gradient(130deg,rgba(255,111,145,.28),rgba(163,60,255,.16) 50%,rgba(255,255,255,.04));border-color:rgba(255,160,185,.5)}
+  .cases .case.boss{padding:28px 30px;background:linear-gradient(130deg,rgba(255,111,145,.16),rgba(255,255,255,.04) 60%);border-color:rgba(255,140,170,.45)}
   .cases .case.boss h3{font-size:28px}
   .cases .case.boss .no .lv{background:rgba(255,111,145,.35);color:#fff}
   [data-theme="light"] .cases .case.boss .no .lv{color:#fff;background:var(--red)}
@@ -500,7 +503,7 @@
 
   /* ---------- 엔딩 ---------- */
   .report{border-radius:36px;padding:32px 34px}
-  .stamp{border:none;color:#fff;background:linear-gradient(135deg,#FF6F91,#A33CFF);transform:none;border-radius:999px;padding:6px 16px;letter-spacing:0;font-size:14px;box-shadow:0 8px 24px -8px rgba(255,111,145,.7)}
+  .stamp{border:none;color:#fff;background:#E5486F;transform:none;border-radius:999px;padding:6px 16px;letter-spacing:0;font-size:14px;box-shadow:0 8px 24px -8px rgba(255,111,145,.7)}
   .grade{font-size:84px;font-weight:900;letter-spacing:-.06em;color:transparent;background:linear-gradient(180deg,#FFFFFF,#7CF3E7);-webkit-background-clip:text;background-clip:text}
   [data-theme="light"] .grade{color:transparent;background:linear-gradient(180deg,#141838,#0FAE9F);-webkit-background-clip:text;background-clip:text}
   .learned{list-style:none;padding:0;display:grid;gap:8px}
@@ -518,8 +521,8 @@
 
   /* ---------- 저사양 모드 (LDM): 배경 애니메이션·유리 블러·전환 효과 끄기 ---------- */
   [data-ldm="1"] .aurora,[data-ldm="1"] .ledger{display:none}
-  [data-ldm="1"] body{background:linear-gradient(160deg,#121b5e 0%,#2a1256 55%,#073b3b 100%) fixed}
-  [data-ldm="1"][data-theme="light"] body{background:linear-gradient(160deg,#dfe5ff 0%,#f1e2ff 55%,#d9f7f2 100%) fixed}
+  [data-ldm="1"] body{background:#0B0F1E}
+  [data-ldm="1"][data-theme="light"] body{background:#EEF1F7}
   [data-ldm="1"] *,[data-ldm="1"] *::before,[data-ldm="1"] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
     animation:none!important;transition:none!important}
   [data-ldm="1"] .case,[data-ldm="1"] .modal,[data-ldm="1"] .tx,[data-ldm="1"] .side,[data-ldm="1"] .topbar,[data-ldm="1"] .zoombar,
@@ -538,7 +541,6 @@
 </style>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="ledger" id="ledger" aria-hidden="true"></div>
 
 <!-- ================= TITLE ================= -->
